@@ -974,6 +974,9 @@
   </context>
   <context>
     <name>Main</name>
+    <message><source>Espace de travail</source><translation>Workspace</translation></message>
+    <message><source>Retouche générale</source><translation>General retouching</translation></message>
+    <message><source>Retouche portrait</source><translation>Portrait retouching</translation></message>
     <message><source>Bilan de l’import PSD</source><translation>PSD import report</translation></message>
     <message><source>%1 · %2 calque(s) créé(s)</source><translation>%1 · Layers created: %2</translation></message>
     <message><source>Clarté / Correction du voile</source><translation>Clarity and Dehaze</translation></message>

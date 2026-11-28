@@ -6,8 +6,12 @@ et la rotation de la vue sont conservés lors des changements d’onglet.
 
 La barre des documents regroupe Ouvrir, Nouveau, Annuler, Rétablir et Exporter.
 Le zoom, la taille réelle et l’adaptation à la fenêtre se trouvent sous le canevas.
-**Affichage → Panneaux → Rétablir la disposition de retouche** replace les calques
-sous l’histogramme, sans toucher aux documents.
+Dans **Affichage → Espace de travail → Retouche portrait**, le Navigateur et les Calques
+restent visibles. Les onglets voisins donnent accès à l’Histogramme et à l’Historique.
+Au-dessus du Navigateur, choisissez un correcteur, le tampon, Densité − ou Densité +,
+ou lancez une séparation de fréquences. Choisissez **Retouche générale** pour retrouver votre disposition habituelle.
+Chaque espace mémorise ses panneaux. **Affichage → Panneaux → Rétablir la disposition de retouche**
+rétablit la disposition initiale de l’espace actif.
 
 ## Ouvrir et créer
 

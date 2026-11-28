@@ -8,6 +8,10 @@ Choose **File → Open** or drop a file onto the canvas or welcome screen. Each 
 
 To add a photo to the current document, drop it onto the layer stack. The insertion line shows where it will go. You can also choose **+ → Import… → Image as layer…** in the Layers panel. This keeps the canvas dimensions and centers the imported image. Each tab keeps its own layers, masks, paths, selection, history and view.
 
+## Portrait retouching workspace
+
+Choose **View → Workspace → Portrait retouching** to keep Navigator and Layers visible, with Histogram and History on adjacent tabs. Above Navigator you can select Spot Healing Brush, Healing Brush, Clone Stamp, Dodge or Burn, or start frequency separation. Choose **General retouching** to return to your usual layout. Each workspace remembers its own panel arrangement.
+
 ## Open a Photoshop document
 
 1. Choose **File → Open** and select the PSD. PhotoCrap reads RGB and grayscale documents at 8 or 16 bits per channel.

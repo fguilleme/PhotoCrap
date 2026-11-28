@@ -898,20 +898,43 @@ ApplicationWindow {
     function saveWorkspaceLayout() {
         if (workspaceRestored) workspaceSettings.saveLayout(currentWorkspaceLayout())
     }
+    function workspacePreset() {
+        if (!workspaceSettings.portraitWorkspace) return defaultWorkspaceLayout
+        const portrait = JSON.parse(JSON.stringify(defaultWorkspaceLayout))
+        portrait.order = ["navigator", "histogram", "layers", "history", "color", "channels", "paths", "information"]
+        portrait.groups = {navigator: "navigator", histogram: "navigator", layers: "layers", history: "layers",
+                           color: "color", channels: "channels", paths: "paths", information: "information"}
+        portrait.active = {navigator: "navigator", layers: "layers"}
+        portrait.visibility = {navigator: true, histogram: true, layers: true, history: true,
+                               color: false, channels: false, paths: false, information: false}
+        portrait.panels.layers.dockedHeight = 420
+        return portrait
+    }
+    function switchWorkspace(portrait) {
+        if (workspaceSettings.portraitWorkspace === portrait) return
+        workspaceSaveTimer.stop()
+        saveWorkspaceLayout()
+        workspaceSettings.portraitWorkspace = portrait
+        restoreWorkspaceLayout()
+        dockScroll.contentY = 0
+    }
     function resetWorkspacePanels() {
-        for (const id of dockPanelIds) {
-            const panel = dockPanelObject(id)
-            if (panel.floating) panel.setPanelFloating(false)
-        }
-        applyWorkspaceLayout(defaultWorkspaceLayout)
+        applyWorkspaceLayout(workspacePreset())
         dockScroll.contentY = 0
         scheduleWorkspaceSave()
     }
     function scheduleWorkspaceSave() {
         if (workspaceRestored) workspaceSaveTimer.restart()
     }
-    function restoreWorkspaceLayout() { applyWorkspaceLayout(workspaceSettings.layout) }
+    function restoreWorkspaceLayout() {
+        const saved = workspaceSettings.layout
+        applyWorkspaceLayout(saved && saved.version === 1 ? saved : workspacePreset())
+    }
     function applyWorkspaceLayout(saved) {
+        for (const id of dockPanelIds) {
+            const panel = dockPanelObject(id)
+            if (panel.floating) panel.setPanelFloating(false)
+        }
         if (saved && Number(saved.version) === 1) {
             const savedOrder = saved.order || []
             const order = []
@@ -956,19 +979,15 @@ ApplicationWindow {
                 panel.collapsed = Boolean(state.collapsed)
                 panel.dockedHeight = Math.max(panel.minimumContentHeight + panel.headerHeight,
                                               Number(state.dockedHeight || panel.dockedHeight))
-                panel.floatingX = Number(state.floatingX || panel.floatingX)
-                panel.floatingY = Number(state.floatingY || panel.floatingY)
+                panel.floatingX = Number(state.floatingX ?? panel.floatingX)
+                panel.floatingY = Number(state.floatingY ?? panel.floatingY)
                 panel.floatingWidth = Math.max(230, Number(state.floatingWidth || panel.floatingWidth))
                 panel.floatingHeight = Math.max(110, Number(state.floatingHeight || panel.floatingHeight))
             }
-            Qt.callLater(function() {
-                for (let i = 0; i < dockPanelIds.length; ++i) {
-                    const id = dockPanelIds[i]
-                    const state = panelStates[id]
-                    if (state && state.floating && dockPanelVisible(id))
-                        dockPanelObject(id).setPanelFloating(true)
-                }
-            })
+            for (const id of dockPanelIds) {
+                if (panelStates[id] && panelStates[id].floating && dockPanelVisible(id))
+                    dockPanelObject(id).setPanelFloating(true)
+            }
         }
         workspaceRestored = true
     }
@@ -1947,6 +1966,24 @@ ApplicationWindow {
             DarkMenu {
                 title: qsTr("Afficher")
                 DarkMenuItem { action: selectionMenu.edgesAction }
+            }
+            DarkMenu {
+                title: qsTr("Espace de travail")
+                ButtonGroup { id: workspaceChoices }
+                DarkMenuItem {
+                    objectName: "generalWorkspaceMenuItem"
+                    text: qsTr("Retouche générale")
+                    checkable: true; ButtonGroup.group: workspaceChoices
+                    checked: !workspaceSettings.portraitWorkspace
+                    onTriggered: window.switchWorkspace(false)
+                }
+                DarkMenuItem {
+                    objectName: "portraitWorkspaceMenuItem"
+                    text: qsTr("Retouche portrait")
+                    checkable: true; ButtonGroup.group: workspaceChoices
+                    checked: workspaceSettings.portraitWorkspace
+                    onTriggered: window.switchWorkspace(true)
+                }
             }
             DarkMenu {
                 title: qsTr("Panneaux")
@@ -4116,9 +4153,44 @@ ApplicationWindow {
                     }
                 }
 
+                ColumnLayout {
+                    id: portraitTools
+                    objectName: "portraitTools"
+                    anchors.top: model3dPanel.bottom
+                    anchors.left: parent.left
+                    anchors.leftMargin: 7
+                    anchors.right: parent.right
+                    height: visible ? implicitHeight : 0
+                    visible: workspaceSettings.portraitWorkspace
+                    enabled: !window.blockingModalOpen && !editor.pixelEditBusy
+                    spacing: 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Repeater {
+                            model: [{group: "healing", tool: "spotHealing"}, {group: "healing", tool: "healing"},
+                                    {group: "stamp", tool: "cloneStamp"}, {group: "dodge", tool: "dodge"},
+                                    {group: "dodge", tool: "burn"}]
+                            delegate: IconButton {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                toolName: modelData.tool
+                                hint: window.toolData(toolName).label
+                                selected: editor.tool === toolName
+                                onClicked: window.activateGroupTool(modelData.group, toolName)
+                            }
+                        }
+                    }
+                    Button {
+                        Layout.fillWidth: true
+                        text: qsTr("Séparation de fréquences…")
+                        onClicked: window.createFrequencySeparation()
+                    }
+                }
+
                 Flickable {
                     id: dockScroll
-                    anchors.top: model3dPanel.bottom
+                    anchors.top: portraitTools.bottom
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom

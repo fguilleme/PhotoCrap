@@ -2082,9 +2082,17 @@ private slots:
         QCoreApplication::setApplicationName("ToolLayoutTest");
         QSettings().clear();
 
+        const QVariantMap generalLayout{{"version", 1}, {"dockWidth", 280}};
+        const QVariantMap portraitLayout{{"version", 1}, {"dockWidth", 360}};
+        QSettings().setValue("workspace/layout", generalLayout);
         QVariantList customized;
         {
             WorkspaceSettings  settings;
+            QVERIFY(!settings.portraitWorkspace());
+            QCOMPARE(settings.layout(), generalLayout);
+            settings.setPortraitWorkspace(true);
+            QVERIFY(settings.layout().isEmpty());
+            settings.saveLayout(portraitLayout);
             const QVariantList defaults = settings.toolLayout();
             QCOMPARE(defaults.size(), 22);
             const QVariantMap paint = defaults[12].toMap();
@@ -2104,6 +2112,10 @@ private slots:
         }
         {
             WorkspaceSettings restored;
+            QVERIFY(restored.portraitWorkspace());
+            QCOMPARE(restored.layout(), portraitLayout);
+            restored.setPortraitWorkspace(false);
+            QCOMPARE(restored.layout(), generalLayout);
             QCOMPARE(restored.toolLayout(), customized);
             QCOMPARE(restored.hiddenLayerAdjustments(), QStringList({"grain", "levels"}));
             QVERIFY(!restored.autoCreatePaintLayer());

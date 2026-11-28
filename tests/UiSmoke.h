@@ -287,6 +287,26 @@ inline bool runUiSmoke(QQuickWindow *_window, Document &_document, RecentFilesMa
                      savedWorkspace.value("order").toList().size() == 8,
                  "panel visibility and organization are saved in application settings"))
         return false;
+    auto *portraitMenu = _window->findChild<QObject *>("portraitWorkspaceMenuItem");
+    auto *generalMenu = _window->findChild<QObject *>("generalWorkspaceMenuItem");
+    auto *portraitTools = _window->findChild<QQuickItem *>("portraitTools");
+    if (!require(portraitMenu && generalMenu && portraitTools, "workspace controls exist"))
+        return false;
+    QMetaObject::invokeMethod(portraitMenu, "triggered");
+    if (!require(_workspaceSettings.portraitWorkspace() && portraitTools->isVisible() &&
+                     layersPanel->property("visible").toBool() && navigatorPanel->property("visible").toBool(),
+                 "portrait layout exposes its tools, navigator and layers"))
+        return false;
+    _window->setProperty("dockWidth", 367);
+    QMetaObject::invokeMethod(generalMenu, "triggered");
+    if (!require(!portraitTools->isVisible() && !channelsPanel->property("panelShown").toBool() &&
+                     _window->property("dockWidth") == savedWorkspace.value("dockWidth"),
+                 "returning to the general workspace restores its custom panels"))
+        return false;
+    QMetaObject::invokeMethod(portraitMenu, "triggered");
+    if (!require(_window->property("dockWidth").toInt() == 367, "portrait layout remembers changes"))
+        return false;
+    QMetaObject::invokeMethod(generalMenu, "triggered");
     QMetaObject::invokeMethod(_window, "setDockPanelVisible", Q_ARG(QVariant, "channels"),
                               Q_ARG(QVariant, true));
     QTest::qWait(20);

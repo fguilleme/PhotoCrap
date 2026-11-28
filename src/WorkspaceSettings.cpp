@@ -16,6 +16,8 @@ WorkspaceSettings::WorkspaceSettings(QObject *_parent, bool _persist)
         m_springLoadedTools    = QSettings().value("tools/springLoaded", true).toBool();
         m_hiddenLayerAdjustments = QSettings().value(QStringLiteral("workspace/hiddenLayerAdjustments")).toStringList();
         m_layout               = QSettings().value(QStringLiteral("workspace/layout")).toMap();
+        m_portraitLayout = QSettings().value(QStringLiteral("workspace/portraitLayout")).toMap();
+        m_portraitWorkspace = QSettings().value(QStringLiteral("workspace/portrait"), false).toBool();
         m_toolLayout           = QSettings().value(QStringLiteral("workspace/toolLayout")).toList();
         m_planeRamMiB      = qBound(0, QSettings().value("cache/planeRamMiB", 256).toInt(), 4096);
         m_scratchDiskGiB   = qBound(0, QSettings().value("cache/diskGiB", 4).toInt(), 64);
@@ -136,11 +138,24 @@ void WorkspaceSettings::setHiddenLayerAdjustments(const QStringList &entries)
 
 void WorkspaceSettings::saveLayout(const QVariantMap &_layout)
 {
-    if (m_layout == _layout)
+    auto &current = m_portraitWorkspace ? m_portraitLayout : m_layout;
+    if (current == _layout)
         return;
-    m_layout = _layout;
+    current = _layout;
     if (m_persist)
-        QSettings().setValue(QStringLiteral("workspace/layout"), m_layout);
+        QSettings().setValue(m_portraitWorkspace ? QStringLiteral("workspace/portraitLayout")
+                                               : QStringLiteral("workspace/layout"), current);
+    emit layoutChanged();
+}
+
+void WorkspaceSettings::setPortraitWorkspace(bool active)
+{
+    if (m_portraitWorkspace == active)
+        return;
+    m_portraitWorkspace = active;
+    if (m_persist)
+        QSettings().setValue(QStringLiteral("workspace/portrait"), active);
+    emit portraitWorkspaceChanged();
     emit layoutChanged();
 }
 

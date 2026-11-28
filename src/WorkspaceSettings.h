@@ -16,6 +16,7 @@ class WorkspaceSettings final : public QObject
                    toolBehaviorChanged)
     Q_PROPERTY(bool autoCreatePaintLayer READ autoCreatePaintLayer WRITE setAutoCreatePaintLayer
                    NOTIFY toolBehaviorChanged)
+    Q_PROPERTY(bool portraitWorkspace READ portraitWorkspace WRITE setPortraitWorkspace NOTIFY portraitWorkspaceChanged)
     Q_PROPERTY(QVariantMap layout READ layout NOTIFY layoutChanged)
     Q_PROPERTY(QStringList hiddenLayerAdjustments READ hiddenLayerAdjustments WRITE setHiddenLayerAdjustments NOTIFY hiddenLayerAdjustmentsChanged)
     Q_PROPERTY(QVariantList toolLayout READ toolLayout NOTIFY toolLayoutChanged)
@@ -33,8 +34,10 @@ public:
 
     QVariantMap layout() const
     {
-        return m_layout;
+        return m_portraitWorkspace ? m_portraitLayout : m_layout;
     }
+    bool portraitWorkspace() const { return m_portraitWorkspace; }
+    void setPortraitWorkspace(bool active);
     QStringList hiddenLayerAdjustments() const { return m_hiddenLayerAdjustments; }
     void setHiddenLayerAdjustments(const QStringList &entries);
     Q_INVOKABLE void saveLayout(const QVariantMap &_layout);
@@ -87,6 +90,7 @@ signals:
     void rawDenoiseChanged();
     void toolBehaviorChanged();
     void layoutChanged();
+    void portraitWorkspaceChanged();
     void hiddenLayerAdjustmentsChanged();
     void toolLayoutChanged();
     void scratchCacheChanged();
@@ -99,6 +103,8 @@ private:
 
     QStringList   m_hiddenLayerAdjustments;
     QVariantMap  m_layout;
+    QVariantMap  m_portraitLayout;
+    bool         m_portraitWorkspace = false;
     QVariantList m_toolLayout;
     bool         m_persist              = true;
     bool         m_useShiftToCycleTools = true, m_springLoadedTools = true;

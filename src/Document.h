@@ -1295,6 +1295,7 @@ public:
     Q_INVOKABLE void setMaskEnabled(bool _enabled);
     Q_INVOKABLE void setEditingMask(bool _enabled);
     Q_INVOKABLE void addAdjustmentLayer(const QString &_type);
+    Q_INVOKABLE void retouchPortrait();
     Q_INVOKABLE void addFrequencySeparation(qreal _radius = 8);
     Q_INVOKABLE bool prepareFrequencyRetouch();
     Q_INVOKABLE bool restoreDynamicFrequency();

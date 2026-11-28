@@ -11,6 +11,8 @@
 
 namespace ImageUtils
 {
+QImage boxBlur(const QImage &source, int radius);
+
 // A single stored pixel represents a uniform plane at document size. Expand
 // it only when a tool needs writable pixels; snapshots keep the compact value.
 inline bool compact(const QImage &_image)

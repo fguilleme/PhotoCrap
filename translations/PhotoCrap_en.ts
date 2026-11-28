@@ -119,6 +119,14 @@
   </context>
   <context>
     <name>Document</name>
+    <message><source>Retouche automatique du portrait</source><translation>Automatic portrait retouching</translation></message>
+    <message><source>Atténuation des rougeurs</source><translation>Redness reduction</translation></message>
+    <message><source>Atténuation des brillances</source><translation>Shine reduction</translation></message>
+    <message><source>Atténuation des cernes</source><translation>Under-eye shadows</translation></message>
+    <message><source>Correction des imperfections</source><translation>Blemish correction</translation></message>
+    <message><source>Aucun visage détecté.</source><translation>No face detected.</translation></message>
+    <message><source>Aucune correction de peau détectée dans la zone traitée.</source><translation>No skin corrections detected in the target area.</translation></message>
+    <message><source>Détecteur de visages indisponible.</source><translation>Face detector unavailable.</translation></message>
     <message><source>Clarté / Correction du voile</source><translation>Clarity and Dehaze</translation></message>
     <message><source>Grain</source><translation>Grain</translation></message>
     <message><source>Adapter le rééclairage à la photo</source><translation>Adapt relighting to the photo</translation></message>
@@ -974,6 +982,7 @@
   </context>
   <context>
     <name>Main</name>
+    <message><source>Retouche automatique du portrait</source><translation>Automatic portrait retouching</translation></message>
     <message><source>Espace de travail</source><translation>Workspace</translation></message>
     <message><source>Retouche générale</source><translation>General retouching</translation></message>
     <message><source>Retouche portrait</source><translation>Portrait retouching</translation></message>

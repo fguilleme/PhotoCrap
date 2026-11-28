@@ -12,6 +12,8 @@ To add a photo to the current document, drop it onto the layer stack. The insert
 
 Choose **View → Workspace → Portrait retouching** to keep Navigator and Layers visible, with Histogram and History on adjacent tabs. Above Navigator you can select Spot Healing Brush, Healing Brush, Clone Stamp, Dodge or Burn, or start frequency separation. Choose **General retouching** to return to your usual layout. Each workspace remembers its own panel arrangement.
 
+Choose **Automatic portrait retouching** here or in the **+** layer menu to analyze faces in the visible image locally. An active selection limits where corrections are applied. The command adds up to four transparent pixel layers at the top of the stack for blemishes, redness, under-eye shadows and shine. Adjust the shine layer’s opacity to control how much reflected light remains on the skin. Each layer has an editable mask showing the detected areas. Paint black on the mask to protect a detail, or white to restore the correction. The detector follows continuous edges in the photo to avoid erasing them or sampling their texture. For localized spots, PhotoCrap restores tone from nearby skin. It keeps the original pores when their contrast is comparable and borrows texture where the blemish disrupts it. Run the analysis again if the photo changes.
+
 ## Open a Photoshop document
 
 1. Choose **File → Open** and select the PSD. PhotoCrap reads RGB and grayscale documents at 8 or 16 bits per channel.

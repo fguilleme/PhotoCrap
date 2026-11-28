@@ -227,6 +227,11 @@ QImage Document::blendImages(const QImage &_base, const QImage &_source, int _mo
 }
 QImage Document::blurImage(const QImage &_source, int _radius)
 {
+    return ImageUtils::boxBlur(_source, _radius);
+}
+
+QImage ImageUtils::boxBlur(const QImage &_source, int _radius)
+{
     if (_source.isNull() || _radius <= 0)
         return _source;
     _radius     = qBound(1, _radius, 100);

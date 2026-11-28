@@ -55,6 +55,8 @@ set(PHOTOCRAP_CXX_SOURCES
     src/DocumentDirectAdjustments.cpp
     src/DocumentVectorMasks.cpp
     src/masks/VectorMask.cpp
+    src/DocumentPortrait.cpp
+    src/filters/portrait/PortraitDetector.cpp src/filters/portrait/PortraitRetouch.cpp
     src/DocumentPhotoLook.cpp
     src/DocumentAdjustments.cpp
     src/DocumentCompositor.cpp
@@ -420,6 +422,8 @@ qt_add_library(photocrap_core STATIC
     src/DocumentDirectAdjustments.cpp
     src/DocumentVectorMasks.cpp
     src/masks/VectorMask.cpp
+    src/DocumentPortrait.cpp
+    src/filters/portrait/PortraitDetector.cpp src/filters/portrait/PortraitRetouch.cpp
     src/DocumentPhotoLook.cpp
     src/DocumentAdjustments.cpp
     src/DocumentCompositor.cpp
@@ -561,6 +565,8 @@ qt_add_library(photocrap_core STATIC
     src/filters/ThresholdFilter.cpp
     src/filters/ThresholdFilter.h
 )
+qt_add_resources(photocrap_core portrait_model PREFIX "/portrait" BASE src/filters/portrait
+    FILES src/filters/portrait/yunet.onnx src/filters/portrait/LICENSE)
 qt_add_resources(photocrap_core photoshop_calibration PREFIX "/psd" BASE src/filters/calibration
     FILES src/filters/calibration/color-controls.png src/filters/calibration/color-balance.png)
 target_link_libraries(photocrap_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Concurrent)

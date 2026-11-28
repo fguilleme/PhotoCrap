@@ -470,6 +470,12 @@ ApplicationWindow {
     }
     property int frequencyPropertiesLayerCount: -1
     property var frequencyPropertiesSession: 0
+    Action {
+        id: portraitRetouchAction
+        text: qsTr("Retouche automatique du portrait")
+        enabled: !window.blockingModalOpen && !editor.pixelEditBusy && !editor.transformActive
+        onTriggered: editor.retouchPortrait()
+    }
     function createFrequencySeparation() {
         if(editor.pixelEditBusy)return
         frequencyPropertiesLayerCount=-1
@@ -1877,6 +1883,7 @@ ApplicationWindow {
                 }
             }
             Model3DMenu { objectName: "layerModel3DMenu" }
+            DarkMenuItem { action: portraitRetouchAction }
             DarkMenuItem { text: qsTr("Séparation de fréquences…"); enabled: !editor.pixelEditBusy; onTriggered: window.createFrequencySeparation() }
             MenuSeparator {}
             DarkMenu {
@@ -4181,6 +4188,7 @@ ApplicationWindow {
                             }
                         }
                     }
+                    Button { Layout.fillWidth: true; action: portraitRetouchAction }
                     Button {
                         Layout.fillWidth: true
                         text: qsTr("Séparation de fréquences…")
@@ -5027,6 +5035,7 @@ ApplicationWindow {
             DarkMenuItem { objectName: "referenceLookMenuItem"; action: referenceLookAction; text: qsTr("Photo de référence…") }
         }
         Model3DMenu { objectName: "createLayerModel3DMenu" }
+        DarkMenuItem { action: portraitRetouchAction }
         DarkMenuItem { text: qsTr("Séparation de fréquences…"); enabled: !editor.pixelEditBusy; onTriggered: window.createFrequencySeparation() }
         MenuSeparator {}
         LayerAdjustmentItem { adjustmentType: "solidColor"; text: qsTr("Couleur unie…") }

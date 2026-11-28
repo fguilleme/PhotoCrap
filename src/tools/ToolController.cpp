@@ -425,7 +425,18 @@ void Document::continueStroke(qreal _x, qreal _y)
         emit selectionChanged();
     } else if (isPaintStrokeTool(m_tool))
         paintSegment(m_last, point);
-    else if (isShapeStrokeTool(m_tool))
+    else if (m_tool == "gradient" && m_editingMask && !hasSelection() &&
+             !m_strokePlaneBase.isNull() && !m_previewTargetSize.isEmpty() &&
+             (m_maskGradientFirstGeneration ||
+              qint64(width()) * height() >
+                  4LL * m_previewTargetSize.width() * m_previewTargetSize.height())) {
+        // A mask gradient covers the canvas. When a draft saves at least fourfold
+        // work, let the preview worker follow the pointer and write native tiles on release.
+        m_last = point;
+        if (!m_maskGradientFirstGeneration)
+            m_maskGradientFirstGeneration = m_previewRequestGeneration + 1;
+        requestPreviewRender(true, false, false);
+    } else if (isShapeStrokeTool(m_tool))
         renderShape(point);
     else
         m_drawing = false;
@@ -493,6 +504,12 @@ void Document::endStroke()
         m_brushSmoothing      = 0;
         paintSegment(m_smoothedLast, m_last);
         m_brushSmoothing = smoothing;
+    }
+    if (m_maskGradientFirstGeneration) {
+        m_maskGradientFirstGeneration = 0;
+        renderShape(m_last);
+        if (!m_drawing)
+            return;
     }
     if (m_tool == "redEye") {
         correctRedEye();
@@ -639,6 +656,7 @@ void Document::cancelStroke()
         m_redEyeRegion = {};
         emit redEyeRegionChanged();
     }
+    m_maskGradientFirstGeneration = 0;
     m_drawing = false;
     if (m_tool == "gradient")
         emit gradientGuideChanged();

@@ -3,12 +3,14 @@
 #include "ImageUtils.h"
 #include "masks/VectorMask.h"
 #include "model3d/Model3D.h"
+#include "tools/GradientRaster.h"
 #include "tools/LayerTransform.h"
 
 #include <QCache>
 #include <QColorSpace>
 #include <QJSValue>
 #include <QMutexLocker>
+#include <QPainter>
 #include <QScopedValueRollback>
 #include <QSet>
 #include <QtConcurrent>
@@ -234,7 +236,8 @@ void Document::startPendingPreviewRender()
     m_previewWorkerBusy = true;
     QVector<Layer> layers      = std::move(m_pendingPreviewLayers);
     const QSize    size        = m_pendingPreviewSize;
-    const QSize    targetSize  = m_pendingPreviewTargetSize;
+    const QSize    targetSize  = m_pendingPreviewTargetSize.isValid()
+                                     ? m_pendingPreviewTargetSize.boundedTo(size) : QSize{};
     const bool     draft       = m_pendingPreviewDraft;
     const bool     refine      = m_pendingPreviewRefine;
     m_previewRenderPending     = false;
@@ -263,9 +266,32 @@ void Document::startPendingPreviewRender()
     }
     // Mask feathering changes no pixels in the stack below the adjustment.
     const QImage cachedBase = gpuBase ? m_gpuToneBase : QImage{};
+    const int gradientLayer = draft && m_maskGradientFirstGeneration ? m_active : -1;
+    PhotoCrap::Tools::GradientRaster gradient;
+    if (gradientLayer >= 0) {
+        layers[gradientLayer].mask = m_strokePlaneBase;
+        const auto scale = QTransform::fromScale(qreal(targetSize.width()) / size.width(),
+                                                 qreal(targetSize.height()) / size.height());
+        gradient = {scale.map(m_anchor), scale.map(m_last), gradientStops(m_gradientPreset),
+                    m_gradientShape, m_gradientMethod, m_gradientDither, {}};
+    }
     m_previewRenderWatcher.setFuture(QtConcurrent::run(
         [layers = std::move(layers), size, targetSize, draft, scratch, gpuBase, mask, feather,
-         cachedBase, transform, model]() mutable -> PreviewRenderResult {
+         cachedBase, transform, model, gradientLayer, gradient = std::move(gradient),
+         opacity = m_brushOpacity]() mutable -> PreviewRenderResult {
+            QImage gradientMask;
+            if (gradientLayer >= 0) {
+                auto &layer = layers[gradientLayer];
+                gradientMask = cachedScreenProxy(layer.mask, targetSize, QImage::Format_Grayscale8);
+                if (gradientMask.isNull())
+                    return {};
+                QPainter painter(&gradientMask);
+                painter.setOpacity(opacity);
+                if (!gradient.paint(painter, gradientMask.rect(), false))
+                    return {};
+                painter.end();
+                layer.mask = gradientMask;
+            }
             QImage result = cachedBase.isNull()
                                 ? renderPreviewSnapshot(std::move(layers), size, targetSize, draft,
                                                         scratch, transform, model)
@@ -297,7 +323,7 @@ void Document::startPendingPreviewRender()
                     return {result, preparedMask, key, feather};
                 }
             }
-            return {result, {}};
+            return {result, gradientMask};
         }));
 }
 
@@ -414,7 +440,8 @@ QImage Document::renderPreviewSnapshot(QVector<Layer> _layers, const QSize &_siz
             if (!rendersModel(layer) && !layer.image.isNull() && !ImageUtils::compact(layer.image))
                 layer.image =
                     cachedScreenProxy(layer.image, renderSize, QImage::Format_ARGB32_Premultiplied);
-            if (!layer.mask.isNull() && !ImageUtils::compact(layer.mask))
+            if (!layer.mask.isNull() && !ImageUtils::compact(layer.mask) &&
+                (layer.mask.size() != renderSize || layer.mask.format() != QImage::Format_Grayscale8))
                 layer.mask = cachedScreenProxy(layer.mask, renderSize, QImage::Format_Grayscale8);
             if (!layer.source.isNull())
                 layer.source = cachedScreenProxy(layer.source, renderSize,

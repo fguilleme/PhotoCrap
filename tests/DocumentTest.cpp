@@ -8717,6 +8717,53 @@ private slots:
         d.undo();
         QCOMPARE(d.maskImage(0), before);
     }
+    void maskGradientDraftCommitsLastEndpointAtNativeResolution()
+    {
+        Document d;
+        QVERIFY(d.newDocument(800, 640, false, 16));
+        d.addLayerMask();
+        d.setTool("gradient");
+        d.setProperty("gradientPreset", 2);
+        d.setPreviewSize(200, 160);
+        const QImage original = d.maskImage(0);
+        const int history = d.historyIndex();
+
+        d.beginStroke(0, 100);
+        d.continueStroke(200, 100);
+        d.continueStroke(400, 100);
+        QTRY_COMPARE(d.displayComposite().size(), QSize(200, 160));
+        // In a white layer over transparency the composite alpha follows the mask.
+        QTRY_VERIFY(qAbs(d.displayComposite().pixelColor(50, 25).alpha() - 128) < 4);
+        d.toggleMaskOnlyView(0);
+        QCOMPARE(d.displayComposite().size(), QSize(200, 160));
+        QVERIFY(qAbs(d.displayComposite().pixelColor(50, 25).red() - 128) < 4);
+        QCOMPARE(d.maskImage(0), original);
+
+        d.continueStroke(600, 100);
+        d.endStroke();
+        QImage expected = original.copy();
+        QLinearGradient ramp(0, 100, 600, 100);
+        ramp.setColorAt(0, Qt::black);
+        ramp.setColorAt(1, Qt::white);
+        QPainter painter(&expected);
+        painter.fillRect(expected.rect(), ramp);
+        painter.end();
+        QCOMPARE(d.maskImage(0), expected);
+        QCOMPARE(d.historyIndex(), history + 1);
+        d.undo();
+        QCOMPARE(d.maskImage(0), original);
+        d.redo();
+        QCOMPARE(d.maskImage(0), expected);
+
+        d.beginStroke(400, 100);
+        d.continueStroke(0, 100);
+        d.cancelStroke();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+        QCoreApplication::processEvents();
+        QCOMPARE(d.maskImage(0), expected);
+        QCOMPARE(d.displayComposite().size(), original.size());
+        QCOMPARE(d.historyIndex(), history + 1);
+    }
     void shapeLayerCancellationAndPixelMode()
     {
         Document d;

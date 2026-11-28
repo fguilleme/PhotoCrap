@@ -522,6 +522,11 @@ QImage Document::displayComposite() const
 {
     if (m_maskOnlyView && m_active >= 0 && m_active < m_layers.size() &&
         !m_layers[m_active].mask.isNull()) {
+        if (m_maskGradientFirstGeneration) {
+            QMutexLocker locker(&m_previewImageMutex);
+            if (!m_maskGradientDisplay.isNull())
+                return m_maskGradientDisplay;
+        }
         if ((m_transform && m_transform->job.maskView) ||
             (!m_layers[m_active].directType.isEmpty() && m_layers[m_active].directMask)) {
             QMutexLocker locker(&m_previewImageMutex);

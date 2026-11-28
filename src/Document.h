@@ -1616,6 +1616,8 @@ private:
     enum { NoGradientGesture = -4, CreateGradient = -3, GradientStartHandle = -2, GradientEndHandle = -1 };
     int m_gradientGesture = NoGradientGesture;
     bool m_gradientGestureChanged = false;
+    quint64 m_maskGradientFirstGeneration = 0;
+    QImage m_maskGradientDisplay; // Completed screen-sized mask for mask-only view.
     int              m_fillTolerance = 0, m_fillPattern = 0, m_fillBlend = 0;
     bool             m_fillContiguous = true, m_fillAntialias = false;
     bool             m_fillSampleAllLayers = false, m_fillUsePattern = false;

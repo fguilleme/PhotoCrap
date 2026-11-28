@@ -174,7 +174,9 @@ Document::Document(QObject *_parent) : QObject(_parent)
         // gesture while the latest value waits for the same worker.
         const bool modelDraft = m_runningModel3DPreview && m_model3DPreview &&
                                 m_runningPreviewGeneration >= m_model3DPreview->firstGeneration;
-        if ((current || auxiliary || modelDraft) && !result.isNull()) {
+        const bool gradientDraft = m_maskGradientFirstGeneration && !output.mask.isNull() &&
+                                   m_runningPreviewGeneration >= m_maskGradientFirstGeneration;
+        if ((current || auxiliary || modelDraft || gradientDraft) && !result.isNull()) {
             QImage screenResult = result;
             if (!m_runningPreviewDraft && m_runningPreviewTargetSize.isValid()) {
                 const QSize target = m_runningPreviewTargetSize.boundedTo(result.size());
@@ -185,6 +187,8 @@ Document::Document(QObject *_parent) : QObject(_parent)
             }
             {
                 QMutexLocker locker(&m_previewImageMutex);
+                if (gradientDraft)
+                    m_maskGradientDisplay = output.mask;
                 if (m_runningPreviewDraft)
                     m_previewComposite = result;
                 else {
@@ -705,9 +709,11 @@ void Document::changed(bool _metadata, bool _notifyImage)
     m_pendingModel3DPreview.reset();
     const bool denoise = hasVisibleDenoise() && !m_backgroundWorker;
     m_previewRenderActive.store(denoise);
-    if (!denoise) {
+    {
         QMutexLocker locker(&m_previewImageMutex);
-        m_previewComposite = {};
+        m_maskGradientDisplay = {};
+        if (!denoise)
+            m_previewComposite = {};
     }
     m_cacheDirty = true;
     if (_metadata)
@@ -793,6 +799,7 @@ void Document::resetHistory(bool _clean)
     m_selectionPath.clear();
     m_polygonLassoActive = false;
     selectOnly(m_active);
+    m_maskGradientFirstGeneration = 0;
     m_drawing     = false;
     m_textEditing = m_textGesture = false;
     m_textMaskEdit                = false;

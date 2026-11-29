@@ -613,26 +613,45 @@ void repairSpot(const Spot &spot, const QRect &area, const QImage &source, const
         return add(add(mean, slopeX, d.x()), slopeY, d.y());
     };
 
+    // Pores span more than the finest frequency band on a close-up portrait.
+    // Estimate the surrounding relief so a repaired spot does not become a smooth disk.
+    const auto relief = [&](QPoint p) { return read(fineBase, p).light() - read(low, p).light(); };
+    QList<double> edgeRelief;
+    for (const auto &b : boundary)
+        edgeRelief.append(std::abs(relief(b.pos)));
+    const double normalRelief = median(edgeRelief);
+    const double reliefLimit = 3. * normalRelief;
     QPoint offset;
     double best = std::numeric_limits<double>::infinity();
-    for (const auto &dir : directions) {
-        const QPoint delta = (dir * (reach * 2.1 + 2)).toPoint();
-        const QPoint donor = center + delta;
-        if (!clean(donor) || .92 * clearanceAt(donor) < reach + 2.)
-            continue;
-        double cost = 0.;
-        for (const auto &b : boundary) {
-            const QPoint p = donor + (QPointF(b.pos - center) * .8).toPoint();
-            if (!clean(p)) {
-                cost = std::numeric_limits<double>::infinity();
-                break;
+    for (const double separation : {1.55, 2.1}) {
+        for (const auto &dir : directions) {
+            const QPoint delta = (dir * (reach * separation + 2)).toPoint();
+            const QPoint donor = center + delta;
+            if (!clean(donor) || .92 * clearanceAt(donor) < reach + 2.)
+                continue;
+            double cost = 0.;
+            QList<double> donorRelief;
+            for (const auto &b : boundary) {
+                const QPointF radial(b.pos - center);
+                const QPoint p = donor + (radial * .8).toPoint();
+                if (!clean(p)) {
+                    cost = std::numeric_limits<double>::infinity();
+                    break;
+                }
+                const auto t = read(low, p);
+                cost += std::abs(t.light() - b.color.light()) + 40. * std::abs(t.red() - b.color.red());
+                // Match pore contrast where texture will actually be sampled.
+                const QPoint inner = donor + (radial * .35).toPoint();
+                if (clean(inner))
+                    donorRelief.append(std::abs(relief(inner)));
             }
-            const auto t = read(low, p);
-            cost += std::abs(t.light() - b.color.light()) + 40. * std::abs(t.red() - b.color.red());
-        }
-        if (cost < best) {
-            best   = cost;
-            offset = delta;
+            if (!std::isfinite(cost) || donorRelief.size() < 10)
+                continue;
+            cost += boundary.size() * 3. * std::abs(median(donorRelief) - normalRelief);
+            if (cost < best) {
+                best   = cost;
+                offset = delta;
+            }
         }
     }
     // Measure pore-scale contrast in the core and its donor. A discoloration
@@ -706,6 +725,8 @@ void repairSpot(const Spot &spot, const QRect &area, const QImage &source, const
                  {std::pair{p, 1. - texture}, std::pair{donor, texture}}) {
                 if (weight <= 0.)
                     continue;
+                const double pore = std::clamp(relief(pos), -reliefLimit, reliefLimit);
+                base = add(base, {pore, pore, pore}, weight);
                 base = add(base, read(source, pos + area.topLeft()), weight);
                 base = add(base, read(fineBase, pos), -weight);
             }
@@ -973,23 +994,6 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 const auto *dist = reinterpret_cast<const quint16 *>(structures.constScanLine(y - area.y()));
                 const double distance = dist[x - area.x()] / 3.;
                 const double clearance = ramp(.30 * radius, .90 * radius, distance);
-                if (hasSkinTone) {
-                    const Tone base = radius < 9 ? t : smoothTone(x, y);
-                    const double light = base.light();
-                    const double warmth = base.r - base.b;
-                    const double excess = (base.r - base.g - skinHue * warmth) / (light + 32.);
-                    // Compare hues at the same warmth so shading and golden skin do not
-                    // read as redness. Low-chroma highlights carry little hue information.
-                    const double strength = ramp(.008, .045, excess) *
-                                            ramp(.035, .11, warmth / (light + 32.));
-                    if (strength > 0.) {
-                        const double spanRGB = std::min(warmth, (typicalChroma + .03) * (light + 32.));
-                        const double rg = skinHue * spanRGB, gb = spanRGB - rg;
-                        const double green = light - .2126 * rg + .0722 * gb;
-                        write(Redness, x, y, {green + rg, green, green - gb},
-                              .9 * strength * repairSkin * (1. - under) * clearance);
-                    }
-                }
                 // Adjusting tone can approach a contour more closely than transplanting texture.
                 toneSkin.scanLine(offset.y())[offset.x()] =
                     qRound(255. * repairSkin * (1. - under) * ramp(.05 * radius, .48 * radius, distance));
@@ -1070,6 +1074,28 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             if (standsOut<Pixel>(spot, fineRadius, fineBase, low, skinMask))
                 repairSpot<Pixel>(spot, area, input, low, fineBase, skinMask, scores, structures, write);
         }
+        // Measure diffuse redness on the reconstructed skin. A red spot that has
+        // already been healed must not leave its original color mask on the cheek.
+        QImage rednessBase = radius < 9 ? faceImage : fineBase;
+        const auto &repair = layers[Blemishes];
+        if (hasSkinTone && !repair.mask.isNull()) {
+            QImage healed = faceImage;
+            for (int y = 0; y < area.height(); ++y) {
+                const auto *mask = repair.mask.constScanLine(y + area.y()) + area.x();
+                const auto *patch = reinterpret_cast<const Pixel *>(repair.pixels.constScanLine(y + area.y())) + area.x();
+                auto *row = reinterpret_cast<Pixel *>(healed.scanLine(y));
+                for (int x = 0; x < area.width(); ++x) {
+                    if (mask[x]) {
+                        const double alpha = mask[x] / 255.;
+                        const Tone rgb = add(add({}, tone(row[x]), 1. - alpha), tone(patch[x]), alpha);
+                        row[x] = P::rgba(rgb.r, rgb.g, rgb.b, P::alpha(row[x]));
+                    }
+                }
+            }
+            rednessBase = radius < 9 ? healed : ImageUtils::boxBlur(healed, fineRadius).convertToFormat(P::format);
+            if (rednessBase.isNull())
+                throw std::bad_alloc();
+        }
         // Only tone and coverage are interpolated. Pores stay in the underlying photograph.
         QImage grid(gridSize, QImage::Format_RGB32);
         if (grid.isNull())
@@ -1105,9 +1131,28 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             const auto *shineRow = reinterpret_cast<const QRgb *>(shine.constScanLine(sy));
             const auto *limit = shineLimit.constScanLine(y);
             const auto *eligible = toneSkin.constScanLine(y);
+            const auto *skin = skinMask.constScanLine(y);
+            const auto *rednessRow = reinterpret_cast<const Pixel *>(rednessBase.constScanLine(y));
             for (int x = 0; x < area.width(); ++x) {
                 const int sx = std::min(x + step / 2, field.width() - 1);
                 const QPoint q = area.topLeft() + QPoint(x, y);
+                if (hasSkinTone && skin[x]) {
+                    const Tone base = tone(rednessRow[x]);
+                    const double light = base.light();
+                    const double warmth = base.r - base.b;
+                    const double excess = (base.r - base.g - skinHue * warmth) / (light + 32.);
+                    // Compare hues at the same warmth so shading and golden skin do not
+                    // read as redness. Low-chroma highlights carry little hue information.
+                    const double strength = ramp(.008, .045, excess) *
+                                            ramp(.035, .11, warmth / (light + 32.));
+                    if (strength > 0.) {
+                        const double spanRGB = std::min(warmth, (typicalChroma + .03) * (light + 32.));
+                        const double rg = skinHue * spanRGB, gb = spanRGB - rg;
+                        const double green = light - .2126 * rg + .0722 * gb;
+                        write(Redness, q.x(), q.y(), {green + rg, green, green - gb},
+                              .9 * strength * skin[x] / 255.);
+                    }
+                }
                 const double opacity = qRed(shineRow[sx]) / 255. * (limit[x] / 255.);
                 if (opacity > 0.) {
                     // Reduce bright pore tips more than their shaded grooves without

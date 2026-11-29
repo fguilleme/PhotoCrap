@@ -414,8 +414,10 @@ void main()
         else if (ubuf.modes.x == 25) hsl.xy = shsl.xy;
         else hsl.z = shsl.z;
         mixed = floor(hslToRgb(hsl) * 65535.0 + 0.5) / 65535.0;
-        if (ubuf.toneModes.y > 100)
-            mixed = mix(b, mixed, min(float(ubuf.toneModes.y) / 100.0, 1.0 / as));
+        if (ubuf.toneModes.y > 100) {
+            float gain = mix(1.0, min(2.0, 1.0 / as), float(ubuf.toneModes.y - 100) / 100.0);
+            mixed = mix(b, mixed, gain);
+        }
     } else if (ubuf.modes.x == 6 || ubuf.modes.x == 11) {
         bool useSource = ubuf.modes.x == 6 ? dot(s, vec3(1.0)) < dot(b, vec3(1.0))
                                           : dot(s, vec3(1.0)) > dot(b, vec3(1.0));

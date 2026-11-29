@@ -151,6 +151,7 @@ void Document::finishLayerPreview(const QString &_label)
         return;
     if (!m_previewingLayer)
         return;
+    const bool portrait = std::exchange(m_portraitPreviewFirstGeneration, 0);
     m_previewingLayer       = false;
     m_frequencyPreviewDraft = false;
     if (m_layerPreviewChanged && hasVisibleDenoise()) {
@@ -164,14 +165,19 @@ void Document::finishLayerPreview(const QString &_label)
         }
         {
             QScopedValueRollback<bool> preserve(m_preserveGpuTonePreview, gpuTonePreviewActive());
-            commit(m_beforeLayerPreview, _label);
+            commit(m_beforeLayerPreview, _label, true, !portrait);
         }
         m_gpuToneAuxTimer.stop();
         {
             QMutexLocker locker(&m_previewImageMutex);
             m_previewComposite = screenPreview;
         }
-        requestPreviewRender(false);
+        // Publish the final slider position at screen size before refining a large portrait.
+        const bool draft = portrait && m_previewTargetSize.isValid() &&
+                           m_previewTargetSize.boundedTo(m_size) != m_size;
+        requestPreviewRender(draft, draft);
+        if (portrait)
+            emit imageChanged();
     }
     m_beforeLayerPreview          = {};
     m_beforeLayerPreviewComposite = {};
@@ -523,6 +529,7 @@ void Document::cancelLayerPreview()
         return;
     const bool changedPreview = m_layerPreviewChanged;
     m_previewingLayer         = false;
+    m_portraitPreviewFirstGeneration = 0;
     m_layerPreviewChanged     = false;
     m_frequencyPreviewDraft   = false;
     if (changedPreview) {

@@ -11,7 +11,7 @@ Dialog {
     property point draggedPosition: Qt.point(-1, -1)
     readonly property var rows: visible ? document.portraitLayers : []
     title: qsTr("Retoucher un portrait")
-    modal: true
+    modal: false
     dim: false
     closePolicy: Popup.CloseOnEscape
     width: Math.min(390, parent.width)

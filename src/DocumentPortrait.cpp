@@ -68,6 +68,10 @@ void Document::previewPortraitStrength(int index, int percent)
         target.parameters.remove("_portraitColorGain");
     m_layerPreviewChanged = true;
     m_cacheDirty = m_fullCompositeDirty = true;
+    if (!m_portraitPreviewFirstGeneration) {
+        invalidateGpuTonePreview();
+        m_portraitPreviewFirstGeneration = m_previewRequestGeneration + 1;
+    }
     requestPreviewRender(true, false, false);
 }
 

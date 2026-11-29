@@ -176,7 +176,10 @@ Document::Document(QObject *_parent) : QObject(_parent)
                                 m_runningPreviewGeneration >= m_model3DPreview->firstGeneration;
         const bool gradientDraft = m_maskGradientFirstGeneration && !output.mask.isNull() &&
                                    m_runningPreviewGeneration >= m_maskGradientFirstGeneration;
-        if ((current || auxiliary || modelDraft || gradientDraft) && !result.isNull()) {
+        const bool portraitDraft = m_runningPreviewDraft && m_previewingLayer &&
+                                   m_portraitPreviewFirstGeneration &&
+                                   m_runningPreviewGeneration >= m_portraitPreviewFirstGeneration;
+        if ((current || auxiliary || modelDraft || gradientDraft || portraitDraft) && !result.isNull()) {
             QImage screenResult = result;
             if (!m_runningPreviewDraft && m_runningPreviewTargetSize.isValid()) {
                 const QSize target = m_runningPreviewTargetSize.boundedTo(result.size());
@@ -809,6 +812,7 @@ void Document::resetHistory(bool _clean)
     emit textEditingChanged();
     m_editingMask           = false;
     m_previewingLayer       = false;
+    m_portraitPreviewFirstGeneration = 0;
     m_frequencyPreviewDraft = false;
     m_beforeStroke          = {};
     m_strokeCreatedLayer    = false;

@@ -10920,6 +10920,13 @@ private slots:
             source.setPixelColor(p, QColor(160, 59, 65));
         source.setPixelColor(58, 120, QColor(160, 59, 65));
         source.setPixelColor(136, 99, QColor(124, 90, 74));
+        // Diffuse flush on the other cheek remains after the isolated spot is healed.
+        for (int y = 110; y <= 142; ++y) {
+            for (int x = 120; x <= 152; ++x) {
+                const double flush = std::clamp((16. - std::hypot(x - 136., y - 126.)) / 5., 0., 1.);
+                source.setPixelColor(x, y, QColor(158, qRound(114 - 12 * flush), 90));
+            }
+        }
         const auto progress = [](int, int) { return true; };
         const auto layers = Portrait::correct(source, {face}, {}, progress);
         QVERIFY(layers[Portrait::Shine].pixels.isNull()); // Matte skin in this fixture.
@@ -10931,11 +10938,12 @@ private slots:
                 QCOMPARE(layer.mask.constScanLine(p.y())[p.x()], 0);
         }
         QVERIFY(layers[Portrait::Blemishes].mask.constScanLine(120)[58] > 100);
-        QVERIFY(layers[Portrait::Redness].mask.constScanLine(120)[58] > 40);
+        QCOMPARE(layers[Portrait::Redness].mask.constScanLine(120)[58], 0);
+        QVERIFY(layers[Portrait::Redness].mask.constScanLine(126)[136] > 100);
         QVERIFY(layers[Portrait::UnderEyes].mask.constScanLine(99)[136] > 40);
         QCOMPARE(layers[Portrait::Blemishes].mask.constScanLine(99)[136], 0);
-        // The replacement must retain the measured warm skin color, even on a pink spot.
-        const QColor tint = layers[Portrait::Redness].pixels.pixelColor(58,120);
+        // The replacement must retain the measured warm skin color, on the flushed cheek.
+        const QColor tint = layers[Portrait::Redness].pixels.pixelColor(136, 126);
         QVERIFY(tint.red() > tint.green() + 15);
         QVERIFY(tint.green() > tint.blue() + 12);
         QCOMPARE(tint.alpha(), 255);
@@ -10969,8 +10977,17 @@ private slots:
         const QImage originalMask = d.maskImage(1);
         const QImage normal = d.composite();
         const int history = d.historyIndex();
+        QList<int> previewGreens;
+        const auto observe = connect(&d, &Document::imageChanged, &d, [&] {
+            const auto frame = d.displayComposite();
+            if (!frame.isNull())
+                previewGreens.append(frame.pixelColor(4, 4).green());
+        });
         d.previewPortraitStrength(1, 140);
         d.previewPortraitStrength(1, 200);
+        QTRY_VERIFY(previewGreens.size() >= 2);
+        QVERIFY(previewGreens.first() < previewGreens.last());
+        disconnect(observe);
         d.finishLayerPreview("Portrait");
         QCOMPARE(d.historyIndex(), history + 1);
         const auto stronger = d.composite();
@@ -10988,6 +11005,22 @@ private slots:
         d.previewPortraitStrength(1, 0);
         d.finishLayerPreview("Portrait");
         QCOMPARE(d.composite().pixelColor(4, 4), QColor(180, 90, 95));
+
+        // Dense cheek masks used to reach their final tint well before 200%.
+        d.setActiveLayer(1);
+        d.setEditingMask(true);
+        d.fillMaskWithColor(QColor(204, 204, 204));
+        const auto greenAt = [&](int strength) {
+            d.previewPortraitStrength(1, strength);
+            d.finishLayerPreview("Portrait");
+            return d.composite().pixelColor(4, 4).green();
+        };
+        const int at100 = greenAt(100);
+        const int at150 = greenAt(150);
+        const int at200 = greenAt(200);
+        QVERIFY(at100 < at150 && at150 < at200);
+        d.fillMaskWithColor(Qt::white);
+        QCOMPARE(greenAt(100), at200);
     }
 
     void portraitRednessCorrectsTheMiddleOfAFlushedCheek()
@@ -11205,6 +11238,41 @@ private slots:
             QVERIFY(qAbs(repair.pixels.pixelColor(mark + QPoint(dx, 0)).green() - expected) <= 3);
         }
         QCOMPARE(repair.mask.constScanLine(mark.y())[mark.x() + 25], 0);
+    }
+
+    void portraitRepairKeepsPoreContrastAcrossAFlushedPatch()
+    {
+        namespace Portrait = PhotoCrap::Portrait;
+        const Portrait::Face face{QRectF(16, 8, 740, 800),
+                                  {QPointF(240, 310), QPointF(540, 310), QPointF(390, 442),
+                                   QPointF(288, 560), QPointF(492, 560)}};
+        const QPoint center(207, 480);
+        QImage source(780, 820, QImage::Format_ARGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            for (int x = 0; x < source.width(); ++x) {
+                const double radius = std::hypot(x - center.x(), y - center.y());
+                const int flush = qRound(28. * std::clamp((18. - radius) / 8., 0., 1.));
+                const int pores = qRound(5. * std::cos(.66 * x) * std::cos(.39 * y));
+                source.setPixel(x, y, qRgb(166 + pores, 122 + pores - flush, 95 + pores - flush));
+            }
+        }
+        const auto layers = Portrait::correct(source, {face}, {}, [](int, int) { return true; });
+        const auto &repair = layers[Portrait::Blemishes];
+        QVERIFY(!repair.mask.isNull());
+        double nativeEnergy = 0., healedEnergy = 0.;
+        for (int y = center.y() - 6; y <= center.y() + 6; ++y) {
+            for (int x = center.x() - 6; x <= center.x() + 6; ++x) {
+                QVERIFY(repair.mask.constScanLine(y)[x] > 230);
+                const auto color = repair.pixels.pixelColor(x, y);
+                QVERIFY(std::abs(color.green() - (color.red() - 44)) < 4);
+                const int before = qRed(source.pixel(x, y)) - qRed(source.pixel(x - 1, y));
+                const int after = color.green() - repair.pixels.pixelColor(x - 1, y).green();
+                nativeEnergy += before * before;
+                healedEnergy += after * after;
+            }
+        }
+        QVERIFY(healedEnergy >= .60 * nativeEnergy);
+        QVERIFY(healedEnergy <= 1.6 * nativeEnergy);
     }
 
     void portraitFindsMarksBetweenBrowsWithoutSelectingPores()

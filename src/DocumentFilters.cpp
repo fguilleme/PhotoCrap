@@ -194,8 +194,8 @@ QImage Document::blendImages(const QImage &_base, const QImage &_source, int _mo
                     mixedGreen = blended.greenF();
                     mixedBlue  = blended.blueF();
                     if (colorGain > 100) {
-                        // Strengthen partial mask coverage up to the measured skin tint.
-                        const double gain = std::min(colorGain / 100., 1. / as);
+                        // Reach the sampled tint progressively across the extended slider range.
+                        const double gain = std::lerp(1., std::min(2., 1. / as), (colorGain - 100) / 100.);
                         mixedRed   = std::lerp(br, mixedRed, gain);
                         mixedGreen = std::lerp(bg, mixedGreen, gain);
                         mixedBlue  = std::lerp(bb, mixedBlue, gain);

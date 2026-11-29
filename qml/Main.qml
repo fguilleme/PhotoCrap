@@ -333,7 +333,7 @@ ApplicationWindow {
     property bool aiReturnToGeneration: false
     property bool pathDialogOpen: false
     property bool model3dPropertiesShown: false
-    property bool blockingModalOpen: portraitPanel.visible || rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
+    property bool blockingModalOpen: rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
     property bool modalOpen: welcomeDialog.opened || blockingModalOpen || editor.transformActive || (layerPropertiesDialog.opened && activeInfo.direct === true && !window.curvePickerMode.length && !window.colorPickerMode.length)
     property string adjustment: "brightness"
     property string adjustmentTitle: qsTr("Luminosité")
@@ -3965,11 +3965,10 @@ ApplicationWindow {
                         objectName: "panArea"
                         anchors.fill: viewport
                         z: 21
-                        enabled: (window.spacePressed && !window.primaryPressed && !window.stampSourcePicking && !window.repositioningGesture) || (editor.tool==="hand" && !aiImages.surfacePicking && !model3dControls.enabled)
+                        enabled: portraitPanel.visible || (window.spacePressed && !window.primaryPressed && !window.stampSourcePicking && !window.repositioningGesture) || (editor.tool==="hand" && !aiImages.surfacePicking && !model3dControls.enabled)
                         hoverEnabled: enabled
                         preventStealing: true
-                        cursorShape: enabled && pressed ? Qt.ClosedHandCursor
-                                                       : window.canvasCursorShape
+                        cursorShape: pressed ? Qt.ClosedHandCursor : portraitPanel.visible ? Qt.OpenHandCursor : window.canvasCursorShape
                         property real pressX: 0
                         property real pressY: 0
                         property real initialContentX: 0

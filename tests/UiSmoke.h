@@ -3033,8 +3033,15 @@ inline bool runUiSmoke(QQuickWindow *_window, Document &_document, RecentFilesMa
     if (!runMarqueeUiSmoke(_window, _document))
         return false;
     {
-        _document.newDocument(32, 32);
+        _document.newDocument(320, 240, false, 16);
+        _document.setColor(QColor(180, 90, 95));
+        _document.fillWithColor(true);
         _document.addLayer();
+        _document.setColor(QColor(180, 112, 90));
+        _document.fillWithColor(true);
+        _document.addLayerMask(true);
+        _document.fillMaskWithColor(QColor(180, 180, 180));
+        _document.setEditingMask(false);
         _document.previewLayerParameter("_portraitCorrection", "redness");
         _document.finishLayerPreview("Portrait");
         _document.setLayerBlend(1, 25);
@@ -3049,10 +3056,34 @@ inline bool runUiSmoke(QQuickWindow *_window, Document &_document, RecentFilesMa
                      }) && slider->property("to").toInt() == 200,
                      "redness offers a full-width extended slider"))
             return false;
-        const QPoint pos = slider->mapToScene({slider->width() * .85, slider->height() / 2}).toPoint();
-        QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, pos);
+        const int initialGreen = _document.composite().pixelColor(4, 4).green();
+        const auto sliderPoint = [&](qreal fraction) {
+            return slider->mapToScene({slider->width() * fraction, slider->height() / 2}).toPoint();
+        };
+        QTest::mousePress(_window, Qt::LeftButton, Qt::NoModifier, sliderPoint(.5));
+        QTest::mouseMove(_window, sliderPoint(.9));
+        if (!require(QTest::qWaitFor([&] {
+                         const auto image = _document.displayComposite();
+                         return !image.isNull() && image.pixelColor(4, 4).green() > initialGreen + 3;
+                     }), "dragging above 100% updates the masked portrait before release"))
+            return false;
+        QTest::mouseRelease(_window, Qt::LeftButton, Qt::NoModifier, sliderPoint(.9));
         if (!require(_document.portraitLayers().first().toMap()["strength"].toInt() > 150,
-                     "clicking the portrait slider applies a stronger correction"))
+                     "releasing the portrait slider keeps the adjustment"))
+            return false;
+        _window->setProperty("zoom", 1.);
+        const auto nav = viewport->mapToScene(QPointF(20, 20)).toPoint();
+        QTest::wheelEvent(_window, nav, QPoint(0, 120), QPoint(), Qt::ControlModifier);
+        if (!require(_window->property("zoom").toReal() > 1., "zoom with portrait settings open"))
+            return false;
+        viewport->setProperty("contentX", 80.);
+        const int historyBeforePan = _document.historyIndex();
+        QTest::mousePress(_window, Qt::LeftButton, Qt::NoModifier, nav);
+        QTest::mouseMove(_window, nav + QPoint(15, 0));
+        QTest::mouseRelease(_window, Qt::LeftButton, Qt::NoModifier, nav + QPoint(15, 0));
+        if (!require(viewport->property("contentX").toReal() < 75. &&
+                     panel->property("opened").toBool() && _document.historyIndex() == historyBeforePan,
+                     "dragging the photo pans without editing or closing portrait settings"))
             return false;
         QMetaObject::invokeMethod(panel, "close");
     }

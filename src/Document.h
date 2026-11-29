@@ -1834,6 +1834,7 @@ private:
     bool       m_editingMask           = false;
     bool       m_previewingLayer       = false;
     bool       m_layerPreviewChanged   = false;
+    quint64    m_portraitPreviewFirstGeneration = 0;
     bool       m_frequencyPreviewDraft = false;
     QPointF    m_anchor, m_last;
     QPointF    m_smoothedLast;

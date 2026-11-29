@@ -2,6 +2,75 @@
 #include "filters/portrait/PortraitRetouch.h"
 #include <limits>
 
+namespace {
+struct PortraitLayerType {
+    const char *id, *name, *englishName;
+    int blend;
+};
+constexpr std::array<PortraitLayerType, PhotoCrap::Portrait::Count> types{{
+    {"redness", QT_TRANSLATE_NOOP("Document", "Atténuation des rougeurs"), "Redness reduction", 25},
+    {"underEyes", QT_TRANSLATE_NOOP("Document", "Atténuation des cernes"), "Under-eye shadows", 0},
+    {"blemishes", QT_TRANSLATE_NOOP("Document", "Correction des imperfections"), "Blemish correction", 0},
+    {"shine", QT_TRANSLATE_NOOP("Document", "Atténuation des brillances"), "Shine reduction", 21},
+    {"cheekMarks", QT_TRANSLATE_NOOP("Document", "Marques du front et des joues"), "Forehead and cheek marks", 10},
+    {"jawMarks", QT_TRANSLATE_NOOP("Document", "Marques du menton et de la mâchoire"), "Chin and jawline marks", 10}
+}};
+}
+
+void Document::recognizeLegacyPortraitLayer(Layer &layer)
+{
+    if (layer.kind != "pixel" || layer.mask.isNull() || layer.parameters.contains("_portraitCorrection"))
+        return;
+    for (const auto &type : types) {
+        if (layer.blend == type.blend && (layer.name == QString::fromUtf8(type.name) || layer.name == type.englishName)) {
+            layer.parameters.insert("_portraitCorrection", type.id);
+            break;
+        }
+    }
+}
+
+QVariantList Document::portraitLayers() const
+{
+    QVariantList rows;
+    for (int i = int(m_layers.size()) - 1; i >= 0; --i) {
+        const auto &layer = m_layers[i];
+        const auto type = layer.parameters.value("_portraitCorrection").toString();
+        if (type.isEmpty() || layer.kind != "pixel")
+            continue;
+        rows.append(QVariantMap{{"layerIndex", i}, {"name", layer.name}, {"visible", layer.visible},
+                                {"locked", layer.locked}, {"strength", qRound(layer.opacity * layer.portraitColorGain())},
+                                {"maximum", type == "redness" && layer.blend == 25 ? 200 : 100}});
+    }
+    return rows;
+}
+
+void Document::previewPortraitStrength(int index, int percent)
+{
+    if (index < 0 || index >= m_layers.size() || pixelEditBusy() || transformActive())
+        return;
+    auto &layer = m_layers[index];
+    const QString type = layer.parameters.value("_portraitCorrection").toString();
+    if (layer.kind != "pixel" || layer.locked || type.isEmpty())
+        return;
+    percent = qBound(0, percent, type == "redness" && layer.blend == 25 ? 200 : 100);
+    const qreal opacity = std::min(percent, 100) / 100.;
+    const int gain = std::max(percent, 100);
+    if (qFuzzyCompare(layer.opacity, opacity) && layer.portraitColorGain() == gain)
+        return;
+    beginLayerPreview();
+    if (!m_previewingLayer)
+        return;
+    auto &target = m_layers[index];
+    target.opacity = opacity;
+    if (gain > 100)
+        target.parameters.insert("_portraitColorGain", gain);
+    else
+        target.parameters.remove("_portraitColorGain");
+    m_layerPreviewChanged = true;
+    m_cacheDirty = m_fullCompositeDirty = true;
+    requestPreviewRender(true, false, false);
+}
+
 void Document::retouchPortrait()
 {
     namespace Portrait = PhotoCrap::Portrait;
@@ -55,26 +124,17 @@ void Document::retouchPortrait()
                                   int(worker.m_layers.size()) + count) ||
                 !worker.validLayerStorage(worker.width(), worker.height(), count, count))
                 return;
-            const std::array<QString, Portrait::Count> names = {tr("Atténuation des rougeurs"),
-                                                                tr("Atténuation des cernes"),
-                                                                tr("Correction des imperfections"),
-                                                                tr("Atténuation des brillances"),
-                                                                tr("Marques du front et des joues"),
-                                                                tr("Marques du menton et de la mâchoire")};
-            PreparedPlaneBudget                        budget;
+            PreparedPlaneBudget budget;
             // Apply the tint to the repaired texture. An opaque repair above the tint
             // would expose the original skin color across the entire donor footprint.
             for (const auto i : {Portrait::CheekMarks, Portrait::JawMarks, Portrait::Blemishes,
                                  Portrait::UnderEyes, Portrait::Shine, Portrait::Redness}) {
                 if (planes[i].pixels.isNull())
                     continue;
-                Layer layer(names[i], planes[i].pixels);
-                if (i == Portrait::CheekMarks || i == Portrait::JawMarks)
-                    layer.blend = 10; // Linear dodge: add the missing local tone beneath spot repairs.
-                if (i == Portrait::Redness)
-                    layer.blend = 25; // Color: retain the luminosity of the healed skin.
-                if (i == Portrait::Shine)
-                    layer.blend = 21; // Subtract reflected light from the corrected skin beneath.
+                const auto &type = types[i];
+                Layer layer(tr(type.name), planes[i].pixels);
+                layer.parameters.insert("_portraitCorrection", type.id);
+                layer.blend = type.blend;
                 layer.mask = std::move(planes[i].mask);
                 planes[i] = {};
                 if (!worker.prepareNativePlane(layer.image, worker.workingFormat(), budget) ||
@@ -96,5 +156,6 @@ void Document::retouchPortrait()
                 m_editingMask = false;
                 selectOnly(m_active);
             });
+            emit portraitLayersCreated();
         });
 }

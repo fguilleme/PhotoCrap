@@ -109,7 +109,7 @@ QImage Document::applyMask(const QImage &_source, const QImage &_mask, qreal _de
                                         : render.template operator()<QRgb>();
 }
 QImage Document::blendImages(const QImage &_base, const QImage &_source, int _mode, qreal _opacity,
-                             const QPoint &_origin, bool _preserveBaseAlpha)
+                             const QPoint &_origin, bool _preserveBaseAlpha, int colorGain)
 {
     if (_source.isNull())
         return _base;
@@ -193,6 +193,13 @@ QImage Document::blendImages(const QImage &_base, const QImage &_source, int _mo
                     mixedRed   = blended.redF();
                     mixedGreen = blended.greenF();
                     mixedBlue  = blended.blueF();
+                    if (colorGain > 100) {
+                        // Strengthen partial mask coverage up to the measured skin tint.
+                        const double gain = std::min(colorGain / 100., 1. / as);
+                        mixedRed   = std::lerp(br, mixedRed, gain);
+                        mixedGreen = std::lerp(bg, mixedGreen, gain);
+                        mixedBlue  = std::lerp(bb, mixedBlue, gain);
+                    }
                 } else if (_mode >= 2) {
                     mixedRed   = PhotoCrap::Filters::blendChannel(br, sr, _mode);
                     mixedGreen = PhotoCrap::Filters::blendChannel(bg, sg, _mode);

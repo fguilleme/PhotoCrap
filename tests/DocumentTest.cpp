@@ -10948,6 +10948,74 @@ private slots:
         QVERIFY(qAbs(alpha * 2 - layers[Portrait::Blemishes].mask.constScanLine(120)[58]) <= 2);
     }
 
+    void portraitStrengthReopensLegacyLayersAndPreservesEditableMasks()
+    {
+        QTemporaryDir dir;
+        const auto url = QUrl::fromLocalFile(dir.filePath("portrait.pcr"));
+        Document d;
+        QVERIFY(d.newDocument(16, 16));
+        d.setColor(QColor(180, 90, 95));
+        d.fillWithColor(true);
+        d.addLayer();
+        d.setColor(QColor(180, 112, 90));
+        d.fillWithColor(true);
+        d.renameLayer(1, "Redness reduction");
+        d.setLayerBlend(1, 25);
+        d.addLayerMask(true);
+        d.fillMaskWithColor(QColor(128, 128, 128));
+        QVERIFY(d.saveProject(url));
+        QVERIFY(d.openFile(url));
+        QCOMPARE(d.portraitLayers().size(), 1);
+        const QImage originalMask = d.maskImage(1);
+        const QImage normal = d.composite();
+        const int history = d.historyIndex();
+        d.previewPortraitStrength(1, 140);
+        d.previewPortraitStrength(1, 200);
+        d.finishLayerPreview("Portrait");
+        QCOMPARE(d.historyIndex(), history + 1);
+        const auto stronger = d.composite();
+        QVERIFY(stronger.pixelColor(4, 4).green() > normal.pixelColor(4, 4).green() + 5);
+        QCOMPARE(d.gpuLayerStack().layers.last().colorGain, 200);
+        d.undo();
+        QCOMPARE(d.composite(), normal);
+        d.redo();
+        d.renameLayer(1, "My cheek correction");
+        QVERIFY(d.saveProject(url));
+        QVERIFY(d.openFile(url));
+        QCOMPARE(d.portraitLayers().first().toMap()["strength"].toInt(), 200);
+        QCOMPARE(d.maskImage(1), originalMask);
+        QCOMPARE(d.composite(), stronger);
+        d.previewPortraitStrength(1, 0);
+        d.finishLayerPreview("Portrait");
+        QCOMPARE(d.composite().pixelColor(4, 4), QColor(180, 90, 95));
+    }
+
+    void portraitRednessCorrectsTheMiddleOfAFlushedCheek()
+    {
+        namespace Portrait = PhotoCrap::Portrait;
+        const Portrait::Face face{QRectF(10, 5, 180, 190),
+                                  {QPointF(65, 80), QPointF(135, 80), QPointF(100, 113),
+                                   QPointF(78, 143), QPointF(122, 143)}};
+        QImage source(200, 200, QImage::Format_RGB32);
+        source.fill(QColor(160, 116, 90));
+        for (int y = 0; y < source.height(); ++y) {
+            for (int x = 0; x < source.width(); ++x) {
+                const double blend = std::clamp((22. - std::hypot(x - 55., y - 124.)) / 10., 0., 1.);
+                source.setPixelColor(x, y, QColor(160, qRound(116 - 10 * blend), 90));
+            }
+        }
+        const auto layers = Portrait::correct(source, {face}, {}, [](int, int) { return true; });
+        const auto &redness = layers[Portrait::Redness];
+        QVERIFY(!redness.mask.isNull());
+        const auto *mask = redness.mask.constScanLine(124);
+        QVERIFY(mask[55] > 160); // The whole sampling ring is inside the same flush.
+        QVERIFY(mask[73] > 0 && mask[73] < mask[55]);
+        QCOMPARE(mask[145], 0); // Unaffected cheek of the same person.
+        const auto target = redness.pixels.pixelColor(55, 124);
+        QVERIFY(target.red() - target.green() <= 46);
+        QVERIFY(target.green() - target.blue() >= 23);
+    }
+
     void portraitShineSeparatesReflectionsFromDiffuseSkin()
     {
         namespace Portrait = PhotoCrap::Portrait;

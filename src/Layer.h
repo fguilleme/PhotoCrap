@@ -36,6 +36,11 @@ struct Layer {
     QString     kind    = QStringLiteral("pixel");
     QString     adjustmentType;
     QVariantMap parameters;
+    int portraitColorGain() const
+    {
+        return blend == 25 && parameters.value("_portraitCorrection") == QStringLiteral("redness")
+            ? qBound(100, parameters.value("_portraitColorGain", 100).toInt(), 200) : 100;
+    }
     PixelPlane  mask;
     bool        maskEnabled  = true;
     bool        clippingMask = false;

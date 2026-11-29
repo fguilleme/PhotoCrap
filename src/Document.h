@@ -1295,7 +1295,10 @@ public:
     Q_INVOKABLE void setMaskEnabled(bool _enabled);
     Q_INVOKABLE void setEditingMask(bool _enabled);
     Q_INVOKABLE void addAdjustmentLayer(const QString &_type);
+    Q_PROPERTY(QVariantList portraitLayers READ portraitLayers NOTIFY layersChanged)
+    QVariantList portraitLayers() const;
     Q_INVOKABLE void retouchPortrait();
+    Q_INVOKABLE void previewPortraitStrength(int index, int percent);
     Q_INVOKABLE void addFrequencySeparation(qreal _radius = 8);
     Q_INVOKABLE bool prepareFrequencyRetouch();
     Q_INVOKABLE bool restoreDynamicFrequency();
@@ -1431,6 +1434,7 @@ public:
     Q_INVOKABLE void applyFilter(const QString &_filter, qreal _amount = 0);
     Q_INVOKABLE void createDemo();
 signals:
+    void portraitLayersCreated();
     void transformChanged();
     void clipboardChanged();
     void operationChanged();
@@ -2036,6 +2040,7 @@ private:
     QRect             m_maskPenBounds;
     bool              renderMaskPenShape(const QVariantMap &_style);
     QImage  readImage(const QString &_path, bool denoiseRaw = false);
+    static void recognizeLegacyPortraitLayer(Layer &layer);
     bool    loadProject(const QString &_path);
     bool    openFileWithReport(const QUrl &url, QStringList &details);
     void    adoptFileSnapshot(const Snapshot &_loaded, const QString &_path, bool _project);
@@ -2043,7 +2048,7 @@ private:
     static QImage applyMask(const QImage &_source, const QImage &_mask, qreal _density = 1,
                             qreal _feather = 0);
     static QImage blendImages(const QImage &_base, const QImage &_source, int _mode, qreal _opacity,
-                              const QPoint &_origin = {}, bool _preserveBaseAlpha = false);
+                              const QPoint &_origin = {}, bool _preserveBaseAlpha = false, int colorGain = 100);
     static QImage blurImage(const QImage &_source, int _radius);
     static QImage gaussianBlurImage(const QImage &_source, qreal _radius);
     static QImage motionBlurImage(const QImage &_source, qreal _distance, qreal _angle);

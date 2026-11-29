@@ -352,6 +352,7 @@ PhotoCrap::Render::LayerStack Document::gpuLayerStack() const
         entry.density =
             float(qBound(0., layer.parameters.value("_maskDensity", 100.).toDouble() / 100., 1.));
         entry.blend   = layer.blend;
+        entry.colorGain = layer.portraitColorGain();
         entry.clipped = layer.clippingMask;
         stack.layers.append(std::move(entry));
         if (!layer.clippingMask)

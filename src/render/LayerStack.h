@@ -20,6 +20,7 @@ struct StackLayer {
     PixelPlane                              image, mask, toneTable, blendTable;
     float                                   opacity = 1, density = 1;
     int                                     blend   = 0;
+    int                                     colorGain = 100;
     bool                                    clipped = false, reset = false;
     bool                                    tonal = false;
     SpatialFilterSettings                   spatial, maskFilter;

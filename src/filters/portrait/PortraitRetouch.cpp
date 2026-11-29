@@ -816,7 +816,7 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
         // while separate left/right luminances avoid treating side lighting as a defect.
         QList<double>                reds, blues;
         std::array<QList<double>, 2> cheekLight, skinWarmth;
-        QList<double> skinReds, skinBlues;
+        QList<double> skinHues, skinChroma;
         for (const QPointF patch : {QPointF(-.62, .65), QPointF(.62, .65), QPointF(0., -.48)}) {
             for (int j = -3; j <= 3; ++j) {
                 for (int i = -3; i <= 3; ++i) {
@@ -832,8 +832,8 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                     // Exclude neutral background, deep shadow and clipped highlights from
                     // the color reference while retaining them for the geometry thresholds.
                     if (t.light() > 18. && t.r < 251. && t.red() > .045 && t.blue() < -.018) {
-                        skinReds.append(t.red());
-                        skinBlues.append(t.blue());
+                        skinHues.append((t.r - t.g) / (t.r - t.b));
+                        skinChroma.append(t.red() - t.blue());
                         if (patch.y() > 0.)
                             skinWarmth[patch.x() > 0].append((t.r - t.b) / t.light());
                     }
@@ -847,9 +847,16 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
         if (reds.size() < 12)
             continue;
         const double          baseRed = median(reds), baseBlue = median(blues);
-        const bool hasSkinTone = skinReds.size() >= 12;
-        const double skinRed = hasSkinTone ? median(skinReds) : 0.;
-        const double skinBlue = hasSkinTone ? median(skinBlues) : 0.;
+        const bool hasSkinTone = skinHues.size() >= 12;
+        // A flush can occupy an entire cheek, including all its immediate neighbours.
+        // Use the less red quarter of the sampled skin hues as the healthy reference.
+        double skinHue = 0.;
+        if (hasSkinTone) {
+            auto quartile = skinHues.begin() + skinHues.size() / 4;
+            std::nth_element(skinHues.begin(), quartile, skinHues.end());
+            skinHue = *quartile;
+        }
+        const double typicalChroma = hasSkinTone ? median(skinChroma) : 0.;
         std::array<double, 2> cheek{};
         for (int i = 0; i < 2; ++i)
             if (!cheekLight[i].empty())
@@ -966,6 +973,23 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 const auto *dist = reinterpret_cast<const quint16 *>(structures.constScanLine(y - area.y()));
                 const double distance = dist[x - area.x()] / 3.;
                 const double clearance = ramp(.30 * radius, .90 * radius, distance);
+                if (hasSkinTone) {
+                    const Tone base = radius < 9 ? t : smoothTone(x, y);
+                    const double light = base.light();
+                    const double warmth = base.r - base.b;
+                    const double excess = (base.r - base.g - skinHue * warmth) / (light + 32.);
+                    // Compare hues at the same warmth so shading and golden skin do not
+                    // read as redness. Low-chroma highlights carry little hue information.
+                    const double strength = ramp(.008, .045, excess) *
+                                            ramp(.035, .11, warmth / (light + 32.));
+                    if (strength > 0.) {
+                        const double spanRGB = std::min(warmth, (typicalChroma + .03) * (light + 32.));
+                        const double rg = skinHue * spanRGB, gb = spanRGB - rg;
+                        const double green = light - .2126 * rg + .0722 * gb;
+                        write(Redness, x, y, {green + rg, green, green - gb},
+                              .9 * strength * repairSkin * (1. - under) * clearance);
+                    }
+                }
                 // Adjusting tone can approach a contour more closely than transplanting texture.
                 toneSkin.scanLine(offset.y())[offset.x()] =
                     qRound(255. * repairSkin * (1. - under) * ramp(.05 * radius, .48 * radius, distance));
@@ -983,7 +1007,6 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                     continue;
                 const Tone t = tone(at(x, y));
                 // A spot stands out on most sides. A crease or a long edge generally does not.
-                // The same ring also provides a local reference for redness.
                 static constexpr int ring[8][2] = {{100, 0},  {71, 71},   {0, 100},  {-71, 71},
                                                    {-100, 0}, {-71, -71}, {0, -100}, {71, -71}};
                 std::array<Tone, 8> donors;
@@ -996,8 +1019,6 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 // A single dark pore or raw noise sample is not a blemish.
                 const Tone center = radius < 9 ? t : smoothTone(x, y);
                 double              rednessContrast = 0.;
-                std::array<Tone, 8> nearbySkin;
-                int                 nearbyCount = 0;
                 for (int k = 0; k < 8; ++k) {
                     const QPoint delta(qRound(radius * ring[k][0] / 100.), qRound(radius * ring[k][1] / 100.));
                     QPoint q = QPoint(x, y) + delta;
@@ -1016,23 +1037,7 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                     support += std::max(ramp(2., 12., dl), ramp(.015, .075, dr));
                     contrast += std::max(dl / 22., dr / .14);
                     rednessContrast += dr;
-                    const Tone d = tone(sample);
-                    if (d.light() > 18. && d.r < 251. &&
-                        d.red() > .045 && std::abs(d.blue() - skinBlue) < .16)
-                        nearbySkin[nearbyCount++] = d;
                     ++samples;
-                }
-                // Skin naturally looks warmer in shadow. Confirm an excess against
-                // the surrounding cheek as well as against the face-wide reference.
-                if (hasSkinTone && t.red() > skinRed + .035 && nearbyCount >= 5) {
-                    std::sort(nearbySkin.begin(), nearbySkin.begin() + nearbyCount,
-                              [](Tone a, Tone b) { return a.red() < b.red(); });
-                    Tone ref{};
-                    for (int k = 1; k < nearbyCount - 1; ++k)
-                        ref = add(ref, nearbySkin[k], 1. / (nearbyCount - 2));
-                    const double excess = std::min(t.red() - skinRed, t.red() - ref.red());
-                    if (excess > .02)
-                        write(Redness, x, y, ref, .62 * chroma * ramp(.02, .14, excess));
                 }
                 // Beside a protected contour one or two directions may be
                 // unavailable. Six distinct directions still surround the mark.

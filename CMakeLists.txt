@@ -765,6 +765,8 @@ qt_add_qml_module(PhotoCrap
         qml/MenuVisibility.js
         qml/DarkMenu.qml
         qml/DarkMenuItem.qml
+        qml/PortraitRetouchPanel.qml
+        qml/MovableDialogHeader.qml
         qml/DarkSlider.qml
         qml/DarkSpinBox.qml
         qml/CurveInterpolation.js

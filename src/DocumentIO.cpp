@@ -909,6 +909,7 @@ bool Document::loadProject(const QString &_path)
                 return fail(tr("Calque de dégradé invalide."));
         }
         layer.mask           = mask;
+        recognizeLegacyPortraitLayer(layer);
         layer.maskEnabled    = object["maskEnabled"].toBool(true);
         layer.clippingMask   = object["clippingMask"].toBool(false);
         layer.parentGroupId = object["parentGroupId"].toString().left(64);

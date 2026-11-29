@@ -3032,6 +3032,30 @@ inline bool runUiSmoke(QQuickWindow *_window, Document &_document, RecentFilesMa
         return false;
     if (!runMarqueeUiSmoke(_window, _document))
         return false;
+    {
+        _document.newDocument(32, 32);
+        _document.addLayer();
+        _document.previewLayerParameter("_portraitCorrection", "redness");
+        _document.finishLayerPreview("Portrait");
+        _document.setLayerBlend(1, 25);
+        QMetaObject::invokeMethod(_window, "openActiveLayerProperties");
+        auto *panel = _window->findChild<QObject *>("portraitRetouchPanel");
+        if (!require(panel && QTest::qWaitFor([&] { return panel->property("opened").toBool(); }),
+                     "portrait layer properties open the correction panel"))
+            return false;
+        auto slider = findVisualItem(_window->contentItem(), "portraitStrength_0");
+        if (!require(slider && QTest::qWaitFor([&] {
+                         return slider->width() >= panel->property("availableWidth").toReal() - 1;
+                     }) && slider->property("to").toInt() == 200,
+                     "redness offers a full-width extended slider"))
+            return false;
+        const QPoint pos = slider->mapToScene({slider->width() * .85, slider->height() / 2}).toPoint();
+        QTest::mouseClick(_window, Qt::LeftButton, Qt::NoModifier, pos);
+        if (!require(_document.portraitLayers().first().toMap()["strength"].toInt() > 150,
+                     "clicking the portrait slider applies a stronger correction"))
+            return false;
+        QMetaObject::invokeMethod(panel, "close");
+    }
     _document.createDemo();
     _document.setTool("brush");
     QTest::qWait(200);

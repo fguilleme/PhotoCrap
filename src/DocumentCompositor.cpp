@@ -248,7 +248,7 @@ QImage Document::renderCompositeRect(const QRect &_region, int _inputLayer) cons
             painter.drawImage(0, 0, _source);
         } else
             regionComposite = blendImages(regionComposite, _source, layer.blend, layer.opacity,
-                                           _region.topLeft());
+                                           _region.topLeft(), false, layer.portraitColorGain());
     };
     const auto regionImage = [&](const QImage &_image) {
         // QImage keeps immutable source pixels shared. Only a partial render
@@ -439,7 +439,7 @@ QImage Document::renderCompositeRect(const QRect &_region, int _inputLayer) cons
         if (layer.clippingMask) {
             if (isolatedBase >= 0) {
                 clippingBase = blendImages(clippingBase, rendered, layer.blend, layer.opacity,
-                                           _region.topLeft(), true);
+                                           _region.topLeft(), true, layer.portraitColorGain());
                 continue;
             }
             if (clippingCoverage.isNull())

@@ -333,7 +333,7 @@ ApplicationWindow {
     property bool aiReturnToGeneration: false
     property bool pathDialogOpen: false
     property bool model3dPropertiesShown: false
-    property bool blockingModalOpen: rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
+    property bool blockingModalOpen: portraitPanel.visible || rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
     property bool modalOpen: welcomeDialog.opened || blockingModalOpen || editor.transformActive || (layerPropertiesDialog.opened && activeInfo.direct === true && !window.curvePickerMode.length && !window.colorPickerMode.length)
     property string adjustment: "brightness"
     property string adjustmentTitle: qsTr("Luminosité")
@@ -474,7 +474,10 @@ ApplicationWindow {
         id: portraitRetouchAction
         text: qsTr("Retoucher un portrait")
         enabled: !window.blockingModalOpen && !editor.pixelEditBusy && !editor.transformActive
-        onTriggered: editor.retouchPortrait()
+        onTriggered: {
+            if (editor.portraitLayers.length) portraitPanel.open()
+            else editor.retouchPortrait()
+        }
     }
     function createFrequencySeparation() {
         if(editor.pixelEditBusy)return
@@ -503,7 +506,9 @@ ApplicationWindow {
         })
     }
     function openActiveLayerProperties() {
-        if (activeInfo.kind === "model3d" && !activeInfo.editingMask) {
+        if (activeInfo.parameters && activeInfo.parameters._portraitCorrection && !activeInfo.editingMask) {
+            portraitPanel.open()
+        } else if (activeInfo.kind === "model3d" && !activeInfo.editingMask) {
             window.panelsTemporarilyHidden = false
             window.model3dPropertiesShown = true
             window.requestActivate()
@@ -517,7 +522,7 @@ ApplicationWindow {
         } else layerPropertiesDialog.open()
     }
     function canOpenLayerProperties(info) {
-        return (info.kind !== "group" || info.editingMask) && (info.kind !== "pixel" || info.editingMask || isPreparedFrequency(info))
+        return (info.kind !== "group" || info.editingMask) && (info.kind !== "pixel" || info.editingMask || isPreparedFrequency(info) || (info.parameters && !!info.parameters._portraitCorrection))
     }
     property string toolName: {
         for (let i=0; i<toolCatalog.length; ++i) if (toolCatalog[i].name === editor.tool) return toolCatalog[i].label
@@ -1412,6 +1417,7 @@ ApplicationWindow {
                 window.toggleSideBySide()
         }
         function onActiveAboutToChange() {
+            portraitPanel.close()
             departingId = documents.activeId
             editor.cancelTransform()
             if (editor.textEditing) canvasTextEditor.sync()
@@ -1485,6 +1491,7 @@ ApplicationWindow {
     }
     Connections {
         target: editor
+        function onPortraitLayersCreated() { portraitPanel.open() }
         function onLayersChanged() {
             if (layerPropertiesDialog.opened && layerPropertiesDialog.directSession &&
                     !editor.directAdjustmentInfo.direct)
@@ -5752,6 +5759,19 @@ ApplicationWindow {
             }
         }
     }
+    PortraitRetouchPanel {
+        id: portraitPanel
+        parent: window.contentItem
+        document: editor
+        sidebarWidth: dockArea.visible ? dockArea.width : 0
+        onAboutToShow: {
+            if (layerPropertiesDialog.opened) {
+                layerPropertiesDialog.keepChanges = true
+                layerPropertiesDialog.accept()
+            }
+            editor.showCompositeView()
+        }
+    }
     Dialog {
         id: layerPropertiesDialog
         objectName: "layerPropertiesDialog"
@@ -5767,31 +5787,7 @@ ApplicationWindow {
         height: Math.min(610, window.height-150)
         modal: activeInfo.direct === true && !window.curvePickerMode.length && !window.colorPickerMode.length
         closePolicy: activeInfo.direct || activeInfo.adjustmentType === "relight" ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        header: Label {
-            text: layerPropertiesDialog.title
-            padding: 12
-            color: Studio.ink
-            font.bold: true
-            elide: Text.ElideRight
-            MouseArea {
-                objectName: "layerPropertiesDragHandle"
-                anchors.fill: parent
-                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property point grabOffset
-                onPressed: function(mouse) {
-                    const p = mapToItem(layerPropertiesDialog.parent, mouse.x, mouse.y)
-                    grabOffset = Qt.point(p.x - layerPropertiesDialog.x, p.y - layerPropertiesDialog.y)
-                }
-                onPositionChanged: function(mouse) {
-                    if (!pressed) return
-                    const dialog = layerPropertiesDialog
-                    const p = mapToItem(dialog.parent, mouse.x, mouse.y)
-                    dialog.draggedPosition = Qt.point(
-                        Math.max(0, Math.min(dialog.parent.width - dialog.width, p.x - grabOffset.x)),
-                        Math.max(0, Math.min(dialog.parent.height - dialog.height, p.y - grabOffset.y)))
-                }
-            }
-        }
+        header: MovableDialogHeader { dialog: layerPropertiesDialog; handleName: "layerPropertiesDragHandle" }
         onOpened: {
             keepChanges = false
             directPresetBefore = null

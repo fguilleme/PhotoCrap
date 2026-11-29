@@ -200,6 +200,8 @@ LayerKeys layerKeys(const PhotoCrap::Render::StackLayer &layer)
     const auto  &tone = layer.tone;
     const qint32 mode = qint32(tone.mode);
     std::memcpy(result.toneUniform.data(), &mode, sizeof(mode));
+    const qint32 colorGain = layer.colorGain;
+    std::memcpy(result.toneUniform.data() + 4, &colorGain, sizeof(colorGain));
     auto parameters = tone.selective;
     if (tone.mode != PhotoCrap::Filters::ToneMappingMode::SelectiveColorRelative &&
         tone.mode != PhotoCrap::Filters::ToneMappingMode::SelectiveColorAbsolute)

@@ -7036,4 +7036,12 @@ Independent software, not affiliated with Adobe.</translation>
     <message><source>Vert</source><translation>Green</translation></message>
     <message><source>Violet</source><translation>Violet</translation></message>
   </context>
+  <context>
+    <name>PortraitRetouchPanel</name>
+    <message><source>Retoucher un portrait</source><translation>Retouch a portrait</translation></message>
+    <message><source>Masquer la correction</source><translation>Hide correction</translation></message>
+    <message><source>Afficher la correction</source><translation>Show correction</translation></message>
+    <message><source>Créer de nouveaux calques</source><translation>Create new layers</translation></message>
+    <message><source>Fermer</source><translation>Close</translation></message>
+  </context>
 </TS>

@@ -428,6 +428,12 @@ inline bool runLayerStackSmoke(QQuickWindow *window)
         document.setLayerOpacity(document.activeLayer(), .61);
         for (int mode : {1, 18, 23, 24, 25, 26}) {
             document.setLayerBlend(document.activeLayer(), mode);
+            if (mode == 25) {
+                document.previewLayerParameter("_portraitCorrection", "redness");
+                document.finishLayerPreview("Portrait");
+                document.previewPortraitStrength(document.activeLayer(), 175);
+                document.finishLayerPreview("Portrait");
+            }
             canvas.setGpuStackEnabled(true);
             frame();
             const auto actual = frame();

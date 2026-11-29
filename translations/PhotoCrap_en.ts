@@ -119,8 +119,10 @@
   </context>
   <context>
     <name>Document</name>
-    <message><source>Retouche automatique du portrait</source><translation>Automatic portrait retouching</translation></message>
+    <message><source>Retoucher un portrait</source><translation>Retouch a portrait</translation></message>
     <message><source>Atténuation des rougeurs</source><translation>Redness reduction</translation></message>
+    <message><source>Marques du front et des joues</source><translation>Forehead and cheek marks</translation></message>
+    <message><source>Marques du menton et de la mâchoire</source><translation>Chin and jawline marks</translation></message>
     <message><source>Atténuation des brillances</source><translation>Shine reduction</translation></message>
     <message><source>Atténuation des cernes</source><translation>Under-eye shadows</translation></message>
     <message><source>Correction des imperfections</source><translation>Blemish correction</translation></message>
@@ -982,7 +984,7 @@
   </context>
   <context>
     <name>Main</name>
-    <message><source>Retouche automatique du portrait</source><translation>Automatic portrait retouching</translation></message>
+    <message><source>Retoucher un portrait</source><translation>Retouch a portrait</translation></message>
     <message><source>Espace de travail</source><translation>Workspace</translation></message>
     <message><source>Retouche générale</source><translation>General retouching</translation></message>
     <message><source>Retouche portrait</source><translation>Portrait retouching</translation></message>

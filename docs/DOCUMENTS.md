@@ -13,10 +13,10 @@ ou lancez une séparation de fréquences. Choisissez **Retouche générale** pou
 Chaque espace mémorise ses panneaux. **Affichage → Panneaux → Rétablir la disposition de retouche**
 rétablit la disposition initiale de l’espace actif.
 
-**Retouche automatique du portrait**, dans cet espace ou dans le menu **+** des calques,
+**Retoucher un portrait**, dans cet espace ou dans le menu **+** des calques,
 analyse les visages de l’image visible sur votre ordinateur. Une sélection limite les corrections
-à cette zone. Selon le résultat, la commande crée jusqu’à quatre calques de pixels transparents
-au sommet de la pile pour les imperfections, les rougeurs, les cernes et les brillances. L’opacité du calque de brillances permet de doser les reflets sur la peau. Chaque calque possède un masque de fusion éditable qui montre les zones détectées. Peignez en noir sur le masque pour protéger un détail, ou en blanc pour rétablir la correction. La détection tient compte des contours continus de la photo pour éviter de les effacer ou d’y prélever de la texture. Pour une tache localisée, PhotoCrap reconstruit le teint à partir de la peau voisine. Il conserve les pores de la zone lorsque leur contraste est comparable et emprunte de la texture si le défaut les altère. Relancez l’analyse si la photo change.
+à cette zone. Selon le résultat, la commande crée jusqu’à six calques de pixels transparents
+au sommet de la pile pour les imperfections, les rougeurs, les cernes et les brillances. Deux calques permettent d’atténuer séparément les marques sombres du front et des joues, puis celles du menton et de la mâchoire. L’opacité du calque de brillances permet de doser les reflets sur la peau. Chaque calque possède un masque de fusion éditable qui montre les zones détectées. Peignez en noir sur le masque pour protéger un détail, ou en blanc pour rétablir la correction. La détection tient compte des contours continus de la photo pour éviter de les effacer ou d’y prélever de la texture. Pour une tache localisée, PhotoCrap reconstruit le teint à partir de la peau voisine. Il conserve les pores de la zone lorsque leur contraste est comparable et emprunte de la texture si le défaut les altère. Relancez l’analyse si la photo change.
 
 ## Ouvrir et créer
 

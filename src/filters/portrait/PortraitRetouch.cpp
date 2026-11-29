@@ -119,6 +119,42 @@ struct Tone {
     }
 };
 
+// Measure a highlight against skin on opposite sides. Pairing samples
+// cancels a lighting slope; the median limits the influence of a nearby
+// shadow, eyebrow or hairline on any one direction.
+template <class Sample>
+double reflectedLight(Tone center, double warmth, const std::array<QPoint, 4> &offsets,
+                      QPoint p, const QRect &bounds, Sample sample)
+{
+    std::array<double, 4> excess{};
+    for (size_t i = 0; i < offsets.size(); ++i) {
+        const QPoint a = p + offsets[i], b = p - offsets[i];
+        if (!bounds.contains(a) || !bounds.contains(b))
+            continue;
+        const Tone first = sample(a), second = sample(b);
+        const double diffuse = .5 * (first.light() + second.light());
+        if (diffuse < 6.)
+            continue;
+        const double localWarmth = .5 * (first.r - first.b + second.r - second.b) / diffuse;
+        const double reference = std::min(warmth, localWarmth);
+        if (reference > .12)
+            excess[i] = std::min(center.light() - diffuse,
+                                 center.light() - (center.r - center.b) / reference);
+    }
+    std::sort(excess.begin(), excess.end());
+    return .5 * (excess[1] + excess[2]);
+}
+
+// The eye protection fades over the surrounding skin. Its gradient is
+// continuous so the shape of the eye mask cannot stamp a line on the face.
+double shineEyeClearance(QPointF p, int sign, double size)
+{
+    const double dx = (sign * p.x() - .5) / (.31 * size);
+    const double dy = (p.y() + .065 * size) / (.23 * size);
+    const double t = ramp(1., 1.9, std::hypot(dx, dy));
+    return t * t * (3. - 2. * t);
+}
+
 double median(QList<double> values)
 {
     auto mid = values.begin() + values.size() / 2;
@@ -678,6 +714,37 @@ void repairSpot(const Spot &spot, const QRect &area, const QImage &source, const
     }
 }
 
+// Opposite samples predict the tone at the midpoint even under a lighting
+// gradient. A second radius can reach clear skin outside a cluster of marks.
+template <class Sample>
+Tone missingSkinTone(QPoint p, const QImage &skin, int radius, Tone center, Sample sample)
+{
+    std::array<Tone, 8> predictions;
+    int count = 0;
+    for (const int reach : {radius, 2 * radius}) {
+        const int diag = qRound(.7071 * reach);
+        for (const QPoint d : {QPoint(reach, 0), QPoint(0, reach), QPoint(diag, diag), QPoint(diag, -diag)}) {
+            const QPoint a = p - d, b = p + d;
+            if (!skin.rect().contains(a) || !skin.rect().contains(b) ||
+                skin.constScanLine(a.y())[a.x()] < 50 || skin.constScanLine(b.y())[b.x()] < 50)
+                continue;
+            const Tone first = sample(a), second = sample(b);
+            if (std::abs(first.light() - second.light()) > 38.)
+                continue;
+            predictions[count++] = add(add({}, first, .5), second, .5);
+        }
+    }
+    if (count < 2)
+        return {};
+    std::sort(predictions.begin(), predictions.begin() + count,
+              [](Tone a, Tone b) { return a.light() < b.light(); });
+    const Tone delta = add(predictions[(count - 1) * 2 / 3], center, -1.);
+    const double l = delta.light();
+    const double confidence = ramp(1.3, 6., l);
+    const auto lift = [&](double v) { return confidence * std::clamp(.84 * v + .16 * l - .6, 0., 38.); };
+    return {lift(delta.r), lift(delta.g), lift(delta.b)};
+}
+
 template <class Pixel>
 Layers render(const QImage &source, const QList<Face> &faces, const QImage &coverage,
               const std::function<bool(int, int)> &progress)
@@ -819,6 +886,13 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
         const auto smoothTone = [&](int x, int y) {
             return tone(reinterpret_cast<const Pixel *>(fineBase.constScanLine(y - area.y()))[x - area.x()]);
         };
+        const auto lowTone = [&](QPoint p) {
+            return tone(reinterpret_cast<const Pixel *>(low.constScanLine(p.y() - area.y()))[p.x() - area.x()]);
+        };
+        const int axial = std::max(1, qRound(.18 * span));
+        const int diagonal = std::max(1, qRound(axial / std::sqrt(2.)));
+        const std::array<QPoint, 4> shineOffsets = {
+            QPoint(axial, 0), QPoint(0, axial), QPoint(diagonal, diagonal), QPoint(diagonal, -diagonal)};
         const auto aboveBrow = browClearance([&](double x, double y) {
             const QPoint q = (eyes + span * (x * u + y * v)).toPoint();
             return area.contains(q) ? smoothTone(q.x(), q.y()).light() : -1.;
@@ -829,6 +903,16 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             throw std::bad_alloc();
         scores.fill(0);
         skinMask.fill(0);
+        const int step = fineRadius;
+        const QSize gridSize((area.width() - 1) / step + 1, (area.height() - 1) / step + 1);
+        QImage shineGrid(gridSize, QImage::Format_RGB32);
+        QImage shineLimit(area.size(), QImage::Format_Grayscale8);
+        QImage toneSkin(area.size(), QImage::Format_Grayscale8);
+        if (shineGrid.isNull() || shineLimit.isNull() || toneSkin.isNull())
+            throw std::bad_alloc();
+        shineGrid.fill(Qt::black);
+        shineLimit.fill(0);
+        toneSkin.fill(0);
         for (int y = area.top(); y <= area.bottom(); ++y) {
             if (!progress(faceIndex * 100 + 35 * (y - area.top()) / area.height(),
                           int(faces.size()) * 100))
@@ -839,35 +923,36 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 const QPointF p    = local({double(x), double(y)});
                 const double sideWeight = 1. - ramp(.40, .78, std::abs(p.y() - faceCenter.y()) / faceRadiusY);
                 const double envelope = oval(p, faceCenter, faceRadiusX * (1. + .15 * sideWeight), faceRadiusY);
-                const double orbit = std::max(orbitClearance(p), aboveBrow(p));
-                const double skin = envelope * orbit *
-                                    (1. - oval(p, mouth, mouthRadius, .235));
-                if (skin <= 0.)
+                const double faceSkin = envelope * (1. - oval(p, mouth, mouthRadius, .235));
+                if (faceSkin <= 0.)
                     continue;
-                const Tone   t      = tone(at(x, y));
-                const double chroma = skin * (1. - ramp(.16, .38, std::abs(t.blue() - baseBlue))) *
-                                      (1. - ramp(.30, .62, baseRed - t.red())) *
-                                      ramp(6., 26., t.light());
-                if (chroma <= 0.)
+                const Tone t = tone(at(x, y));
+                const double skinColor = faceSkin * (1. - ramp(.16, .38, std::abs(t.blue() - baseBlue))) *
+                                         (1. - ramp(.30, .62, baseRed - t.red())) * ramp(6., 26., t.light());
+                if (skinColor <= 0.)
                     continue;
 
-                // A neutral reflection adds light and dilutes skin chroma.
-                // Use diffuse samples from each side to follow the lighting
-                // gradient, and a smoothed brightness cue to reject lone pores.
-                const double mix = ramp(-.45, .45, p.x());
-                const double matte = std::lerp(cheek[0], cheek[1], mix);
-                const double warmth = std::lerp(matteWarmth[0], matteWarmth[1], mix);
-                if (hasSkinTone && warmth > .12 && matte > 0.) {
-                    const Tone broad = tone(reinterpret_cast<const Pixel *>(low.constScanLine(y - area.y()))[x - area.x()]);
-                    const Tone sheen = add(add({}, broad, .75), smoothTone(x, y), .25);
-                    const double neutral = sheen.light() - (sheen.r - sheen.b) / warmth;
-                    const double excess = std::min(neutral, sheen.light() - matte);
-                    const double gloss = ramp(3., 16., excess) * ramp(-4., 12., broad.light() - matte);
-                    // The grayscale subtraction layer leaves pore detail in the underlying image.
-                    constexpr double strength = 64.;
-                    const double alpha = chroma * gloss * std::clamp(.72 * excess / strength, 0., 1.);
-                    write(Shine, x, y, {strength, strength, strength}, alpha);
+                const double eyesClear = shineEyeClearance(p, -1, leftSize) * shineEyeClearance(p, 1, rightSize);
+                const double limit = skinColor * eyesClear;
+                const QPoint offset = QPoint(x, y) - area.topLeft();
+                shineLimit.scanLine(offset.y())[offset.x()] = qRound(255. * limit);
+                if (hasSkinTone && limit > 0. && offset.x() % step == 0 && offset.y() % step == 0) {
+                    const double mix = ramp(-.45, .45, p.x());
+                    const double warmth = std::lerp(matteWarmth[0], matteWarmth[1], mix);
+                    const double matte = std::lerp(cheek[0], cheek[1], mix);
+                    if (warmth > .12 && matte > 0.) {
+                        const Tone broad = lowTone({x, y});
+                        const Tone sheen = add(add({}, broad, .75), smoothTone(x, y), .25);
+                        const double excess = std::min(reflectedLight(sheen, warmth, shineOffsets, {x, y}, area, lowTone),
+                                                       sheen.light() - matte);
+                        const double gloss = ramp(2., 12., excess) * ramp(-4., 12., broad.light() - matte);
+                        const int value = qRound(std::clamp(.40 * excess * gloss / 48., 0., 1.) * 255.);
+                        shineGrid.setPixel(offset.x() / step, offset.y() / step, qRgb(value, value, value));
+                    }
                 }
+                const double chroma = skinColor * std::max(orbitClearance(p), aboveBrow(p));
+                if (chroma <= 0.)
+                    continue;
                 const double repairSkin = chroma * (1. - oval(p, nose + QPointF(0, .07), .30, .16));
                 const int    side   = p.x() > 0;
                 const double under  = oval(p, {side ? .5 : -.5, .265}, .36, .18);
@@ -879,7 +964,11 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 // Leave under-eye shadows to the dedicated lift, which keeps
                 // native texture. The same mask constrains destinations and donors.
                 const auto *dist = reinterpret_cast<const quint16 *>(structures.constScanLine(y - area.y()));
-                const double clearance = ramp(.30 * radius, .90 * radius, dist[x - area.x()] / 3.);
+                const double distance = dist[x - area.x()] / 3.;
+                const double clearance = ramp(.30 * radius, .90 * radius, distance);
+                // Adjusting tone can approach a contour more closely than transplanting texture.
+                toneSkin.scanLine(offset.y())[offset.x()] =
+                    qRound(255. * repairSkin * (1. - under) * ramp(.05 * radius, .48 * radius, distance));
                 skinMask.scanLine(y - area.y())[x - area.x()] =
                     qRound(255. * repairSkin * (1. - under) * clearance);
             }
@@ -975,6 +1064,63 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                 return {};
             if (standsOut<Pixel>(spot, fineRadius, fineBase, low, skinMask))
                 repairSpot<Pixel>(spot, area, input, low, fineBase, skinMask, scores, structures, write);
+        }
+        // Only tone and coverage are interpolated. Pores stay in the underlying photograph.
+        QImage grid(gridSize, QImage::Format_RGB32);
+        if (grid.isNull())
+            throw std::bad_alloc();
+        const auto sample = [&](QPoint p) { return lowTone(area.topLeft() + p); };
+        for (int j = 0; j < grid.height(); ++j) {
+            if (!progress(faceIndex * 100 + 99, int(faces.size()) * 100))
+                return {};
+            auto *row = reinterpret_cast<QRgb *>(grid.scanLine(j));
+            for (int i = 0; i < grid.width(); ++i) {
+                const QPoint q(i * step, j * step);
+                Tone lift{};
+                if (toneSkin.constScanLine(q.y())[q.x()] > 0)
+                    lift = missingSkinTone(q, toneSkin, std::max(2, qRound(.66 * radius)),
+                                           smoothTone(q.x() + area.x(), q.y() + area.y()), sample);
+                row[i] = qRgb(qRound(lift.r * 6.), qRound(lift.g * 6.), qRound(lift.b * 6.));
+            }
+        }
+        // Scale around sample centers (rather than stretching the last grid
+        // cell to the image edge).
+        const auto feather = [&](const QImage &values, int radius) {
+            const QImage soft = ImageUtils::boxBlur(ImageUtils::boxBlur(values, radius), radius);
+            return soft.scaled(gridSize * step, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        };
+        const QImage field = feather(grid, 1), shine = feather(shineGrid, 2);
+        if (field.isNull() || shine.isNull())
+            throw std::bad_alloc();
+        for (int y = 0; y < area.height(); ++y) {
+            if (!progress(faceIndex * 100 + 99, int(faces.size()) * 100))
+                return {};
+            const int sy = std::min(y + step / 2, field.height() - 1);
+            const auto *row = reinterpret_cast<const QRgb *>(field.constScanLine(sy));
+            const auto *shineRow = reinterpret_cast<const QRgb *>(shine.constScanLine(sy));
+            const auto *limit = shineLimit.constScanLine(y);
+            const auto *eligible = toneSkin.constScanLine(y);
+            for (int x = 0; x < area.width(); ++x) {
+                const int sx = std::min(x + step / 2, field.width() - 1);
+                const QPoint q = area.topLeft() + QPoint(x, y);
+                const double opacity = qRed(shineRow[sx]) / 255. * (limit[x] / 255.);
+                if (opacity > 0.) {
+                    // Reduce bright pore tips more than their shaded grooves without
+                    // stamping their texture into the editable, feathered mask.
+                    const double detail = tone(at(q.x(), q.y())).light() - lowTone(q).light();
+                    const double removal = 48. + std::clamp(detail * 1.6, -35., 35.);
+                    write(Shine, q.x(), q.y(), {removal, removal, removal}, opacity);
+                }
+                const auto c = row[sx];
+                const double peak = std::max({qRed(c), qGreen(c), qBlue(c)});
+                if (peak == 0. || !eligible[x])
+                    continue;
+                const double jaw = ramp(mouth.y() - .14, mouth.y() + .04, local(q).y());
+                const double strength = (peak / (6. * 38.)) * (eligible[x] / 255.);
+                const Tone tint{38. * qRed(c) / peak, 38. * qGreen(c) / peak, 38. * qBlue(c) / peak};
+                write(CheekMarks, q.x(), q.y(), tint, strength * (1. - jaw));
+                write(JawMarks, q.x(), q.y(), tint, strength * jaw);
+            }
         }
         ++faceIndex;
     }

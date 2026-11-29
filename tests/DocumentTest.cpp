@@ -10972,12 +10972,21 @@ private slots:
                 }
             }
         }
+        const QPoint brightPore = glossy - QPoint(1, 0), shadedPore = glossy + QPoint(1, 0);
+        source.setPixelColor(brightPore, QColor(198, 152, 129));
+        source.setPixelColor(shadedPore, QColor(182, 136, 113));
         const auto progress = [](int, int) { return true; };
         const auto full = Portrait::correct(source, {face}, {}, progress);
         const auto &layer = full[Portrait::Shine];
         QVERIFY(!layer.mask.isNull());
         const int alpha = layer.mask.constScanLine(glossy.y())[glossy.x()];
         QVERIFY(alpha > 48);
+        const auto correctedRed = [&](QPoint p) {
+            return source.pixelColor(p).red() - layer.pixels.pixelColor(p).red() *
+                   layer.mask.constScanLine(p.y())[p.x()] / 255.;
+        };
+        const double poreContrast = correctedRed(brightPore) - correctedRed(shadedPore);
+        QVERIFY(poreContrast > 6. && poreContrast < 15.);
         QCOMPARE(layer.pixels.format(), QImage::Format_RGBA64);
         QCOMPARE(layer.mask.constScanLine(matte.y())[matte.x()], 0);
         QCOMPARE(layer.mask.constScanLine(eye.y())[eye.x()], 0);
@@ -10993,6 +11002,74 @@ private slots:
         QVERIFY(!partial.isNull());
         QVERIFY(qAbs(2 * partial.constScanLine(glossy.y())[glossy.x()] - alpha) <= 2);
         QCOMPARE(partial.constScanLine(glossy.y())[glossy.x() + 1], 0);
+    }
+
+    void portraitShineFollowsForeheadHighlightsAcrossEyeProtection()
+    {
+        namespace Portrait = PhotoCrap::Portrait;
+        const Portrait::Face face{QRectF(16, 8, 560, 600),
+                                  {QPointF(185, 252), QPointF(405, 252), QPointF(295, 350),
+                                   QPointF(220, 446), QPointF(370, 446)}};
+        const QPoint reflection(405, 146), forehead(295, 123);
+        QImage source(600, 620, QImage::Format_RGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            for (int x = 0; x < source.width(); ++x) {
+                const double dx = x - reflection.x(), dy = y - reflection.y();
+                const int lift = qRound(16. * qBound(0., (225. - y) / 40., 1.) +
+                                        35. * std::exp(-(dx * dx + dy * dy) / 160.));
+                source.setPixel(x, y, qRgb(152 + lift, 106 + lift, 83 + lift));
+            }
+        }
+        const auto layers = Portrait::correct(source, {face}, {}, [](int, int) { return true; });
+        const auto &mask = layers[Portrait::Shine].mask;
+        QVERIFY(!mask.isNull());
+        QVERIFY(mask.constScanLine(reflection.y())[reflection.x()] > 32);
+        QCOMPARE(mask.constScanLine(forehead.y())[forehead.x()], 0);
+        QCOMPARE(mask.constScanLine(252)[405], 0);
+    }
+
+    void portraitRegionalMasksRecoverDarkMarksWithSoftTransitions()
+    {
+        namespace Portrait = PhotoCrap::Portrait;
+        const Portrait::Face face{QRectF(16, 8, 560, 600),
+                                  {QPointF(185, 252), QPointF(405, 252), QPointF(295, 350),
+                                   QPointF(220, 446), QPointF(370, 446)}};
+        const QPoint cheek(153, 370), jaw(290, 516);
+        QImage source(600, 620, QImage::Format_RGB32);
+        source.fill(qRgb(152, 106, 83));
+        for (const QPoint center : {cheek, jaw}) {
+            for (int y = -16; y <= 16; ++y) {
+                for (int x = -16; x <= 16; ++x) {
+                    const int shade = qRound(22. * std::exp(-(x * x + y * y) / 55.));
+                    source.setPixel(center + QPoint(x, y), qRgb(152 - shade, 106 - shade, 83 - shade));
+                }
+            }
+        }
+        const auto progress = [](int, int) { return true; };
+        const auto full = Portrait::correct(source, {face}, {}, progress);
+        for (const auto &[kind, center] : {std::pair{Portrait::CheekMarks, cheek}, std::pair{Portrait::JawMarks, jaw}}) {
+            const auto &mask = full[kind].mask;
+            QVERIFY(!mask.isNull());
+            const auto *row = mask.constScanLine(center.y());
+            QVERIFY(row[center.x()] > 65);
+            QVERIFY(row[center.x() + 6] > 5 && row[center.x() + 6] < row[center.x()]);
+            for (int i = 0; i < 16; ++i)
+                QVERIFY(std::abs(row[center.x() + i] - row[center.x() + i + 1]) < 45);
+            QCOMPARE(mask.constScanLine(252)[405], 0);
+            QCOMPARE(mask.constScanLine(446)[295], 0);
+        }
+        QCOMPARE(full[Portrait::CheekMarks].mask.constScanLine(jaw.y())[jaw.x()], 0);
+        QCOMPARE(full[Portrait::JawMarks].mask.constScanLine(cheek.y())[cheek.x()], 0);
+        QImage selection(source.size(), QImage::Format_Grayscale8);
+        selection.fill(0);
+        selection.scanLine(cheek.y())[cheek.x()] = 128;
+        const auto selected = Portrait::correct(source, {face}, selection, progress);
+        const auto &mask = selected[Portrait::CheekMarks].mask;
+        QVERIFY(!mask.isNull());
+        QVERIFY(std::abs(2 * mask.constScanLine(cheek.y())[cheek.x()] -
+                         full[Portrait::CheekMarks].mask.constScanLine(cheek.y())[cheek.x()]) <= 2);
+        QCOMPARE(mask.constScanLine(cheek.y())[cheek.x() + 1], 0);
+        QVERIFY(selected[Portrait::JawMarks].mask.isNull());
     }
 
     void portraitBlemishRebuildsToneAndTexture_data()

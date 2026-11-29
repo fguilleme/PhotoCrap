@@ -15,7 +15,7 @@ struct Face {
 
 QList<Face> detectFaces(const QImage &image, QString &error);
 
-enum Correction { Redness, UnderEyes, Blemishes, Shine, Count };
+enum Correction { Redness, UnderEyes, Blemishes, Shine, CheekMarks, JawMarks, Count };
 struct CorrectionLayer {
     QImage pixels;
     QImage mask; // Editable 8-bit coverage, including any document selection.

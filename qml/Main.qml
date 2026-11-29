@@ -472,7 +472,7 @@ ApplicationWindow {
     property var frequencyPropertiesSession: 0
     Action {
         id: portraitRetouchAction
-        text: qsTr("Retouche automatique du portrait")
+        text: qsTr("Retoucher un portrait")
         enabled: !window.blockingModalOpen && !editor.pixelEditBusy && !editor.transformActive
         onTriggered: editor.retouchPortrait()
     }

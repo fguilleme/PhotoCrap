@@ -8,7 +8,7 @@ void Document::retouchPortrait()
     if (pixelEditBusy() || rawLoading() || transformActive() || m_layers.isEmpty())
         return;
 
-    const QString label = tr("Retouche automatique du portrait");
+    const QString label = tr("Retoucher un portrait");
     struct Result {
         QList<Layer> layers;
         QString      message;
@@ -58,14 +58,19 @@ void Document::retouchPortrait()
             const std::array<QString, Portrait::Count> names = {tr("Atténuation des rougeurs"),
                                                                 tr("Atténuation des cernes"),
                                                                 tr("Correction des imperfections"),
-                                                                tr("Atténuation des brillances")};
+                                                                tr("Atténuation des brillances"),
+                                                                tr("Marques du front et des joues"),
+                                                                tr("Marques du menton et de la mâchoire")};
             PreparedPlaneBudget                        budget;
             // Apply the tint to the repaired texture. An opaque repair above the tint
             // would expose the original skin color across the entire donor footprint.
-            for (const auto i : {Portrait::Blemishes, Portrait::UnderEyes, Portrait::Shine, Portrait::Redness}) {
+            for (const auto i : {Portrait::CheekMarks, Portrait::JawMarks, Portrait::Blemishes,
+                                 Portrait::UnderEyes, Portrait::Shine, Portrait::Redness}) {
                 if (planes[i].pixels.isNull())
                     continue;
                 Layer layer(names[i], planes[i].pixels);
+                if (i == Portrait::CheekMarks || i == Portrait::JawMarks)
+                    layer.blend = 10; // Linear dodge: add the missing local tone beneath spot repairs.
                 if (i == Portrait::Redness)
                     layer.blend = 25; // Color: retain the luminosity of the healed skin.
                 if (i == Portrait::Shine)

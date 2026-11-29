@@ -2,6 +2,12 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.30.0 — November 29, 2026
+
+- **Portrait retouching.** The portrait workspace brings together the healing tools and frequency separation. **Layer → Retouch a portrait** analyzes faces locally and creates up to six layers with editable masks for blemishes, redness, under-eye shadows, shine, forehead and cheek marks, and chin and jawline marks.
+- **Correction controls.** Reopen the panel to adjust each layer and toggle its visibility. Redness reduction uses skin sampled from the same face and can reach 200% in Color blend mode.
+- Gradient previews on layer masks respond faster while dragging. The English user guide and interface translations have also been expanded.
+
 ## v0.29.0 — November 24, 2026
 
 - Open 8- or 16-bit RGB and grayscale PSD files. Nested groups, layer masks and compatible adjustments remain editable. The import report names conversions and skipped layers.

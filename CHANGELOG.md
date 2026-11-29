@@ -4,6 +4,12 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.30.0 — 29 novembre 2026
+
+- **Retouche portrait.** Le nouvel espace de travail regroupe les correcteurs et la séparation de fréquences. **Calque → Retoucher un portrait** analyse les visages localement et crée jusqu’à six calques avec masques éditables pour les imperfections, les rougeurs, les cernes, les brillances, les marques du front et des joues et celles du menton et de la mâchoire.
+- **Réglage des corrections.** Rouvrez le panneau pour doser chaque calque et comparer son effet avec l’œil. L’atténuation des rougeurs prend sa référence sur la peau du même visage et peut atteindre 200 % en mode de fusion Couleur.
+- L’aperçu des dégradés sur les masques est plus rapide pendant le glissement. Le guide et les traductions de l’interface en anglais ont également été enrichis.
+
 ## v0.29.0 — 24 novembre 2026
 
 - **Import PSD.** Ouvrez les documents Photoshop RVB ou en niveaux de gris, en 8 ou 16 bits. Les groupes imbriqués, leurs masques et les réglages compatibles restent modifiables. Un bilan détaille les conversions et les éléments ignorés.

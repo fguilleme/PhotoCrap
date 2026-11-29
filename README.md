@@ -4,9 +4,9 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.29.0** · Ouvrez un PSD avec ses calques, ses groupes et ses masques modifiables. Faites glisser la fenêtre Propriétés par son titre pour dégager la pile des calques.
+**v0.30.0** · Choisissez **Calque → Retoucher un portrait** pour doser séparément les imperfections, les rougeurs, les cernes, les brillances et les marques sombres. Chaque correction détectée possède un masque éditable et un aperçu sur la photo. L’atténuation des rougeurs atteint 200 % en mode de fusion Couleur. [Espace de retouche portrait et réglages](docs/DOCUMENTS.md)
 
-## v0.29.0 · Évolutions depuis v0.21.0
+## Évolutions depuis v0.21.0
 
 - Espace de travail repensé et panneau de typographie avec aperçu des polices au survol.
 - Texte éditable sur les plis d’un tissu ou les deux faces d’un mur. La

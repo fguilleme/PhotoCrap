@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.29.0** · Open a PSD with editable layers, groups and masks. Drag the Properties dialog by its title to keep the layer stack in view.
+**v0.30.0** · Choose **Layer → Retouch a portrait** to adjust blemishes, redness, under-eye shadows, shine and dark marks independently. Each detected correction has an editable mask and a live preview. Redness reduction reaches 200% in Color blend mode. [Portrait workspace and controls](docs/en/DOCUMENTS.md#portrait-retouching-workspace)
 
 ## User guide
 

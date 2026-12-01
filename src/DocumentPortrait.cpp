@@ -13,7 +13,8 @@ constexpr std::array<PortraitLayerType, PhotoCrap::Portrait::Count> types{{
     {"blemishes", QT_TRANSLATE_NOOP("Document", "Correction des imperfections"), "Blemish correction", 0},
     {"shine", QT_TRANSLATE_NOOP("Document", "Atténuation des brillances"), "Shine reduction", 21},
     {"cheekMarks", QT_TRANSLATE_NOOP("Document", "Marques du front et des joues"), "Forehead and cheek marks", 10},
-    {"jawMarks", QT_TRANSLATE_NOOP("Document", "Marques du menton et de la mâchoire"), "Chin and jawline marks", 10}
+    {"jawMarks", QT_TRANSLATE_NOOP("Document", "Marques du menton et de la mâchoire"), "Chin and jawline marks", 10},
+    {"complexion", QT_TRANSLATE_NOOP("Document", "Finition du teint"), "Complexion finish", 16}
 }};
 }
 
@@ -132,7 +133,7 @@ void Document::retouchPortrait()
             // Apply the tint to the repaired texture. An opaque repair above the tint
             // would expose the original skin color across the entire donor footprint.
             for (const auto i : {Portrait::CheekMarks, Portrait::JawMarks, Portrait::Blemishes,
-                                 Portrait::UnderEyes, Portrait::Shine, Portrait::Redness}) {
+                                 Portrait::UnderEyes, Portrait::Shine, Portrait::Redness, Portrait::Complexion}) {
                 if (planes[i].pixels.isNull())
                     continue;
                 const auto &type = types[i];

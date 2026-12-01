@@ -23,6 +23,27 @@ double oval(QPointF p, QPointF center, double rx, double ry)
     return 1. - ramp(0.64, 1., x * x + y * y);
 }
 
+// Measure the strip above the lip in the frame formed by the mouth corners
+// and nose tip. This follows a tilted mouth and an off-center nose in profile.
+auto upperLipClearance(QPointF left, QPointF right, QPointF nose)
+{
+    const QPointF mouth = (left + right) * .5;
+    const QPointF halfWidth = right - mouth, toNose = nose - mouth;
+    const double area = halfWidth.x() * toNose.y() - halfWidth.y() * toNose.x();
+    const bool valid = std::abs(area) > 1e-5;
+    const QPointF across = valid ? QPointF(toNose.y(), -toNose.x()) / area : QPointF();
+    const QPointF up = valid ? QPointF(-halfWidth.y(), halfWidth.x()) / area : QPointF();
+    return [=](QPointF p) {
+        if (!valid)
+            return 1.;
+        const double side = std::abs(QPointF::dotProduct(p - mouth, across));
+        const double height = QPointF::dotProduct(p - mouth, up);
+        const double x = std::max(0., side - .58) / .52, y = (height - .31) / .41;
+        const double fade = ramp(1., 2.56, x * x + y * y);
+        return fade * fade * (3. - 2. * fade);
+    };
+}
+
 // Signed eye coordinates run outwards from the pupil on either side. The
 // rounded rectangle includes both canthi, the upper lid and the brow arch.
 double outsideOrbit(QPointF p, int sign, double size)
@@ -738,7 +759,7 @@ void repairSpot(const Spot &spot, const QRect &area, const QImage &source, const
 // Opposite samples predict the tone at the midpoint even under a lighting
 // gradient. A second radius can reach clear skin outside a cluster of marks.
 template <class Sample>
-Tone missingSkinTone(QPoint p, const QImage &skin, int radius, Tone center, Sample sample)
+Tone missingSkinTone(QPoint p, const QImage &skin, int radius, Tone center, Sample sample, bool broadPigment = false)
 {
     std::array<Tone, 8> predictions;
     int count = 0;
@@ -755,13 +776,17 @@ Tone missingSkinTone(QPoint p, const QImage &skin, int radius, Tone center, Samp
             predictions[count++] = add(add({}, first, .5), second, .5);
         }
     }
-    if (count < 2)
+    if (count < (broadPigment ? 4 : 2))
         return {};
     std::sort(predictions.begin(), predictions.begin() + count,
               [](Tone a, Tone b) { return a.light() < b.light(); });
-    const Tone delta = add(predictions[(count - 1) * 2 / 3], center, -1.);
+    // For a broad mark, require agreement across several directions. A dark
+    // gradient with the same skin color belongs to the lighting.
+    const Tone target = predictions[broadPigment ? (count - 1) / 3 : (count - 1) * 2 / 3];
+    const Tone delta = add(target, center, -1.);
     const double l = delta.light();
-    const double confidence = ramp(1.3, 6., l);
+    const double colorWeight = broadPigment ? ramp(.012, .075, target.blue() - center.blue()) : 1.;
+    const double confidence = ramp(1.3, 6., l) * colorWeight;
     const auto lift = [&](double v) { return confidence * std::clamp(.84 * v + .16 * l - .6, 0., 38.); };
     return {lift(delta.r), lift(delta.g), lift(delta.b)};
 }
@@ -831,6 +856,7 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             return outsideOrbit(p, -1, leftSize) * outsideOrbit(p, 1, rightSize);
         };
         const auto    mouth       = local((face.points[3] + face.points[4]) / 2.);
+        const auto outsideUpperLip = upperLipClearance(local(face.points[3]), local(face.points[4]), nose);
         const double  mouthRadius =
             QLineF(face.points[3], face.points[4]).length() / (2. * span) + .15;
         // Sample both cheeks and forehead. Normalized chroma is measured per person,
@@ -935,11 +961,15 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
         const QSize gridSize((area.width() - 1) / step + 1, (area.height() - 1) / step + 1);
         QImage shineGrid(gridSize, QImage::Format_RGB32);
         QImage shineLimit(area.size(), QImage::Format_Grayscale8);
+        QImage finishLimit(area.size(), QImage::Format_Grayscale8);
+        QImage rednessLimit(area.size(), QImage::Format_Grayscale8);
         QImage toneSkin(area.size(), QImage::Format_Grayscale8);
-        if (shineGrid.isNull() || shineLimit.isNull() || toneSkin.isNull())
+        if (shineGrid.isNull() || shineLimit.isNull() || toneSkin.isNull() || finishLimit.isNull() || rednessLimit.isNull())
             throw std::bad_alloc();
         shineGrid.fill(Qt::black);
         shineLimit.fill(0);
+        finishLimit.fill(0);
+        rednessLimit.fill(0);
         toneSkin.fill(0);
         for (int y = area.top(); y <= area.bottom(); ++y) {
             if (!progress(faceIndex * 100 + 35 * (y - area.top()) / area.height(),
@@ -974,26 +1004,44 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                         const double excess = std::min(reflectedLight(sheen, warmth, shineOffsets, {x, y}, area, lowTone),
                                                        sheen.light() - matte);
                         const double gloss = ramp(2., 12., excess) * ramp(-4., 12., broad.light() - matte);
-                        const int value = qRound(std::clamp(.40 * excess * gloss / 48., 0., 1.) * 255.);
+                        const int value = qRound(std::clamp((.40 + .28 * ramp(22., 65., excess)) * excess * gloss / 48., 0., 1.) * 255.);
                         shineGrid.setPixel(offset.x() / step, offset.y() / step, qRgb(value, value, value));
                     }
+                }
+                const int side = p.x() > 0;
+                const double under = oval(p, {side ? .5 : -.5, .25}, .42, .20);
+                const double lowerLid = ramp(.08, .22, p.y());
+                finishLimit.scanLine(offset.y())[offset.x()] =
+                    qRound(255. * skinColor * std::max(eyesClear, under * lowerLid) * outsideUpperLip(p));
+                const Tone broad = radius < 9 ? t : lowTone({x, y});
+                const double shadow = cheek[side] - broad.light();
+                if (under > 0. && shadow > 3.) {
+                    // Follow the diffuse under-eye tone; fine lines keep their own contrast.
+                    // Estimate the cast relative to this subject's skin at the same brightness.
+                    const double cast = ramp(.035, .14, broad.red() - baseRed);
+                    const double lift = std::min((.31 + .21 * cast) * shadow, (.13 + .12 * cast) * cheek[side]);
+                    const double dr = std::clamp((baseRed - broad.red()) * (broad.light() + 32.), -16., 16.) * .55;
+                    const double db = std::clamp((baseBlue - broad.blue()) * (broad.light() + 32.), -16., 16.) * .55;
+                    const double redLift = dr + lift * baseRed;
+                    const double blueLift = db + lift * baseBlue;
+                    const double dg = lift - .2126 * redLift - .0722 * blueLift;
+                    write(UnderEyes, x, y, {t.r + redLift + dg, t.g + dg, t.b + blueLift + dg},
+                          under * skinColor * ramp(.07, .16, p.y()) * ramp(3., 20., shadow));
                 }
                 const double chroma = skinColor * std::max(orbitClearance(p), aboveBrow(p));
                 if (chroma <= 0.)
                     continue;
                 const double repairSkin = chroma * (1. - oval(p, nose + QPointF(0, .07), .30, .16));
-                const int    side   = p.x() > 0;
-                const double under  = oval(p, {side ? .5 : -.5, .265}, .36, .18);
-                const double shadow = cheek[side] - t.light();
-                const double lift   = std::clamp(shadow * .38, 0., 20.);
-                write(UnderEyes, x, y, {t.r + lift, t.g + lift, t.b + lift},
-                      under * repairSkin * ramp(4., 22., shadow));
 
                 // Leave under-eye shadows to the dedicated lift, which keeps
                 // native texture. The same mask constrains destinations and donors.
                 const auto *dist = reinterpret_cast<const quint16 *>(structures.constScanLine(y - area.y()));
                 const double distance = dist[x - area.x()] / 3.;
                 const double clearance = ramp(.30 * radius, .90 * radius, distance);
+                // A color correction can reach the nose tip while the spot-repair
+                // mask still excludes it. Protect dark nostrils and continuous edges.
+                rednessLimit.scanLine(offset.y())[offset.x()] = qRound(255. * chroma * (1. - under) *
+                    clearance * ramp(.22, .52, broad.light() / std::max(1., cheek[side])));
                 // Adjusting tone can approach a contour more closely than transplanting texture.
                 toneSkin.scanLine(offset.y())[offset.x()] =
                     qRound(255. * repairSkin * (1. - under) * ramp(.05 * radius, .48 * radius, distance));
@@ -1108,9 +1156,13 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             for (int i = 0; i < grid.width(); ++i) {
                 const QPoint q(i * step, j * step);
                 Tone lift{};
-                if (toneSkin.constScanLine(q.y())[q.x()] > 0)
+                if (toneSkin.constScanLine(q.y())[q.x()] > 0) {
                     lift = missingSkinTone(q, toneSkin, std::max(2, qRound(.66 * radius)),
                                            smoothTone(q.x() + area.x(), q.y() + area.y()), sample);
+                    const Tone pigment = missingSkinTone(q, toneSkin, 2 * radius, sample(q), sample, true);
+                    if (pigment.light() > lift.light())
+                        lift = pigment;
+                }
                 row[i] = qRgb(qRound(lift.r * 6.), qRound(lift.g * 6.), qRound(lift.b * 6.));
             }
         }
@@ -1130,13 +1182,14 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
             const auto *row = reinterpret_cast<const QRgb *>(field.constScanLine(sy));
             const auto *shineRow = reinterpret_cast<const QRgb *>(shine.constScanLine(sy));
             const auto *limit = shineLimit.constScanLine(y);
+            const auto *finish = finishLimit.constScanLine(y);
             const auto *eligible = toneSkin.constScanLine(y);
-            const auto *skin = skinMask.constScanLine(y);
+            const auto *rednessCoverage = rednessLimit.constScanLine(y);
             const auto *rednessRow = reinterpret_cast<const Pixel *>(rednessBase.constScanLine(y));
             for (int x = 0; x < area.width(); ++x) {
                 const int sx = std::min(x + step / 2, field.width() - 1);
                 const QPoint q = area.topLeft() + QPoint(x, y);
-                if (hasSkinTone && skin[x]) {
+                if (hasSkinTone && rednessCoverage[x]) {
                     const Tone base = tone(rednessRow[x]);
                     const double light = base.light();
                     const double warmth = base.r - base.b;
@@ -1150,16 +1203,48 @@ Layers render(const QImage &source, const QList<Face> &faces, const QImage &cove
                         const double rg = skinHue * spanRGB, gb = spanRGB - rg;
                         const double green = light - .2126 * rg + .0722 * gb;
                         write(Redness, q.x(), q.y(), {green + rg, green, green - gb},
-                              .9 * strength * skin[x] / 255.);
+                              .9 * strength * rednessCoverage[x] / 255.);
                     }
                 }
-                const double opacity = qRed(shineRow[sx]) / 255. * (limit[x] / 255.);
-                if (opacity > 0.) {
-                    // Reduce bright pore tips more than their shaded grooves without
-                    // stamping their texture into the editable, feathered mask.
-                    const double detail = tone(at(q.x(), q.y())).light() - lowTone(q).light();
-                    const double removal = 48. + std::clamp(detail * 1.6, -35., 35.);
-                    write(Shine, q.x(), q.y(), {removal, removal, removal}, opacity);
+                if (limit[x] || finish[x]) {
+                    const Tone pixel = tone(at(q.x(), q.y()));
+                    const Tone broad = lowTone(q);
+                    const double light = broad.light();
+                    const double detail = pixel.light() - light;
+                    const double mix = ramp(-.45, .45, local(q).x());
+                    const double skinLight = std::lerp(cheek[0], cheek[1], mix);
+                    const double gloss = qRed(shineRow[sx]) / 255.;
+                    if (gloss > 0.) {
+                        // A washed-out pore can lose red/blue separation even after
+                        // its brightness is restored. Sample the diffuse skin on this side.
+                        const double matteSpan = std::lerp(matteWarmth[0] * cheek[0],
+                                                           matteWarmth[1] * cheek[1], mix);
+                        const double lostColor = std::clamp(matteSpan - (pixel.r - pixel.b), 0., 65.);
+                        const double confidence = ramp(0., .20, gloss);
+                        const double tint = .65 * confidence * lostColor;
+                        const double removal = gloss * (48. + std::clamp(detail * 1.6, -35., 35.));
+                        // Keep the editable mask smooth while letting the color of each
+                        // highlight determine how much to subtract in each channel.
+                        const double mask = std::max(gloss, confidence * .5);
+                        write(Shine, q.x(), q.y(), {std::max(0., removal - .45 * tint) / mask,
+                              (removal + .35 * tint) / mask, (removal + .65 * tint) / mask},
+                              mask * limit[x] / 255.);
+                    }
+                    if (hasSkinTone && finish[x]) {
+                        // Roll off in shadows and highlights. Use a relative threshold to
+                        // keep dark hair distinct from skin across different complexions.
+                        const double midtone = (light / 255.) * (1. - light / 255.);
+                        const double warmth = std::max(ramp(.025, .16, (broad.r - broad.b) / (light + 32.)),
+                                                       ramp(0., .20, gloss));
+                        const double amount = finish[x] / 255. * warmth *
+                                              ramp(.32, .68, std::min(light, pixel.light()) / std::max(1., skinLight));
+                        // Linear Light adds this difference over the other corrections.
+                        // Leave sharp edges and reconstructed blemish texture intact.
+                        const double healed = repair.mask.isNull() ? 0. : repair.mask.constScanLine(q.y())[q.x()] / 255.;
+                        const double soften = .27 * detail * (1. - ramp(8., 26., std::abs(detail))) * (1. - healed);
+                        const auto channel = [&](double gain) { return 127.5 + .5 * (gain * midtone - soften); };
+                        write(Complexion, q.x(), q.y(), {channel(82.), channel(56.), channel(40.)}, amount);
+                    }
                 }
                 const auto c = row[sx];
                 const double peak = std::max({qRed(c), qGreen(c), qBlue(c)});

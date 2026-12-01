@@ -10937,6 +10937,19 @@ private slots:
             for (QPoint p : protectedSkin)
                 QCOMPARE(layer.mask.constScanLine(p.y())[p.x()], 0);
         }
+        const auto &finish = layers[Portrait::Complexion];
+        QVERIFY(!finish.mask.isNull());
+        QCOMPARE(finish.pixels.format(), QImage::Format_RGBA64);
+        QVERIFY(finish.mask.constScanLine(120)[60] > 170);
+        const QColor cheekFinish = finish.pixels.pixelColor(60, 120);
+        // Linear Light values above neutral lift the skin, with a warmer red channel.
+        QVERIFY(cheekFinish.red() > cheekFinish.green() && cheekFinish.green() > 128);
+        for (QPoint p : {QPoint(5, 5), QPoint(65, 80), QPoint(100, 143),
+                         QPoint(100, 125), QPoint(81, 128), QPoint(119, 128)})
+            QCOMPARE(finish.mask.constScanLine(p.y())[p.x()], 0);
+        const auto *aboveLip = finish.mask.constScanLine(128);
+        QVERIFY(aboveLip[72] > 0 && aboveLip[72] < aboveLip[65]);
+        QVERIFY(finish.mask.constScanLine(113)[100] > 170); // The nose tip keeps the finish.
         QVERIFY(layers[Portrait::Blemishes].mask.constScanLine(120)[58] > 100);
         QCOMPARE(layers[Portrait::Redness].mask.constScanLine(120)[58], 0);
         QVERIFY(layers[Portrait::Redness].mask.constScanLine(126)[136] > 100);
@@ -10952,6 +10965,10 @@ private slots:
         coverage.scanLine(120)[58] = 128;
         const auto partial = Portrait::correct(source, {face}, coverage, progress);
         QVERIFY(partial[Portrait::UnderEyes].pixels.isNull());
+        const auto &partialFinish = partial[Portrait::Complexion].mask;
+        QVERIFY(!partialFinish.isNull());
+        QVERIFY(qAbs(2 * partialFinish.constScanLine(120)[58] - finish.mask.constScanLine(120)[58]) <= 2);
+        QCOMPARE(partialFinish.constScanLine(120)[59], 0);
         const int alpha = partial[Portrait::Blemishes].mask.constScanLine(120)[58];
         QVERIFY(qAbs(alpha * 2 - layers[Portrait::Blemishes].mask.constScanLine(120)[58]) <= 2);
     }
@@ -11033,7 +11050,9 @@ private slots:
         source.fill(QColor(160, 116, 90));
         for (int y = 0; y < source.height(); ++y) {
             for (int x = 0; x < source.width(); ++x) {
-                const double blend = std::clamp((22. - std::hypot(x - 55., y - 124.)) / 10., 0., 1.);
+                const double cheek = std::clamp((22. - std::hypot(x - 55., y - 124.)) / 10., 0., 1.);
+                const double nose = std::clamp((10. - std::hypot(x - 100., y - 113.)) / 4., 0., 1.);
+                const double blend = std::max(cheek, nose);
                 source.setPixelColor(x, y, QColor(160, qRound(116 - 10 * blend), 90));
             }
         }
@@ -11043,6 +11062,9 @@ private slots:
         const auto *mask = redness.mask.constScanLine(124);
         QVERIFY(mask[55] > 160); // The whole sampling ring is inside the same flush.
         QVERIFY(mask[73] > 0 && mask[73] < mask[55]);
+        QVERIFY(redness.mask.constScanLine(113)[100] > 100); // Diffuse flush at the nose tip.
+        const auto &spots = layers[Portrait::Blemishes].mask;
+        QVERIFY(spots.isNull() || spots.constScanLine(113)[100] == 0);
         QCOMPARE(mask[145], 0); // Unaffected cheek of the same person.
         const auto target = redness.pixels.pixelColor(55, 124);
         QVERIFY(target.red() - target.green() <= 46);

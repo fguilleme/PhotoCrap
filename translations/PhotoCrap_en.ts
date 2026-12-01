@@ -122,6 +122,7 @@
     <message><source>Retoucher un portrait</source><translation>Retouch a portrait</translation></message>
     <message><source>Atténuation des rougeurs</source><translation>Redness reduction</translation></message>
     <message><source>Marques du front et des joues</source><translation>Forehead and cheek marks</translation></message>
+    <message><source>Finition du teint</source><translation>Complexion finish</translation></message>
     <message><source>Marques du menton et de la mâchoire</source><translation>Chin and jawline marks</translation></message>
     <message><source>Atténuation des brillances</source><translation>Shine reduction</translation></message>
     <message><source>Atténuation des cernes</source><translation>Under-eye shadows</translation></message>

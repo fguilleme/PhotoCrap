@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.30.0** · Choose **Layer → Retouch a portrait** to adjust blemishes, redness, under-eye shadows, shine and dark marks independently. Each detected correction has an editable mask and a live preview. Redness reduction reaches 200% in Color blend mode. [Portrait workspace and controls](docs/en/DOCUMENTS.md#portrait-retouching-workspace)
+**v0.30.1** · In **Retouch a portrait**, the new **Complexion finish** control warms and lifts skin tones while protecting the area above the upper lip. Zoom and pan to compare the effect in the live preview. [Portrait workspace and controls](docs/en/DOCUMENTS.md#portrait-retouching-workspace)
 
 ## User guide
 

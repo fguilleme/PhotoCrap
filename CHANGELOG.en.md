@@ -2,6 +2,12 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.30.1 — December 1, 2026
+
+- **Complexion finish.** A seventh adjustable layer warms and lifts skin midtones. Its mask protects the area above the upper lip and feathers the transition into the cheeks.
+- Shine, redness and dark mark corrections adapt more closely to local skin tones. Cheek repairs preserve texture around blemishes.
+- The preview responds to strength and visibility changes. Zoom and pan the photo while the portrait panel is open.
+
 ## v0.30.0 — November 29, 2026
 
 - **Portrait retouching.** The portrait workspace brings together the healing tools and frequency separation. **Layer → Retouch a portrait** analyzes faces locally and creates up to six layers with editable masks for blemishes, redness, under-eye shadows, shine, forehead and cheek marks, and chin and jawline marks.

@@ -4,6 +4,12 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.30.1 — 1er décembre 2026
+
+- **Finition du teint.** Un septième calque réglable réchauffe et éclaircit les tons moyens de la peau. Son masque protège la zone au-dessus de la lèvre supérieure avec une transition douce vers les joues.
+- Les corrections de brillances, de rougeurs et de marques sombres suivent mieux les variations locales de la peau. La correction des joues préserve la texture autour des imperfections.
+- L’aperçu réagit aux changements d’intensité et de visibilité. Vous pouvez zoomer et déplacer la photo avec le panneau de retouche ouvert.
+
 ## v0.30.0 — 29 novembre 2026
 
 - **Retouche portrait.** Le nouvel espace de travail regroupe les correcteurs et la séparation de fréquences. **Calque → Retoucher un portrait** analyse les visages localement et crée jusqu’à six calques avec masques éditables pour les imperfections, les rougeurs, les cernes, les brillances, les marques du front et des joues et celles du menton et de la mâchoire.

@@ -1473,6 +1473,7 @@ signals:
     void removeRegionChanged();
     void historyBrushSourceChanged();
     void historyChanged();
+    void denoiseLayerAdded();
     void errorOccurred(const QString &_message);
     void psdImportReport(QString file, int imported, QStringList details);
     void xmpSettingsSkipped(int added, const QStringList &settings);
@@ -1518,6 +1519,7 @@ private:
     std::shared_ptr<std::atomic_bool>    m_backgroundCancel;
     std::shared_ptr<std::atomic_int>     m_backgroundProgress;
     std::shared_ptr<std::atomic_int>     m_backgroundPublication;
+    bool prepareRgbDenoise(std::function<void()> resume);
     bool deferEdit(const QString &label, qint64 cost, std::function<void(Document &)> work,
                    bool mayRemoveMask = false);
     bool deferOperation(const QString &_label, qint64 _cost, std::function<void(Document &)> _work,
@@ -2068,7 +2070,8 @@ private:
     void          requestPreviewRender(bool _draft, bool _refine = false, bool _allowGpu = true);
     void          applyMagicEraser(const QPoint &_seed);
     void          startPendingPreviewRender();
-    bool          hasVisibleDenoise() const;
+    static bool   hasVisibleDenoise(const QVector<Layer> &layers);
+    bool          hasVisibleDenoise() const { return hasVisibleDenoise(m_layers); }
     void          setDenoiseRendering(bool busy);
     void          startNativeDenoiseRender();
     void          finishPreviewOverlays(bool native);

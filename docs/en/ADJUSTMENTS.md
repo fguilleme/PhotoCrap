@@ -47,7 +47,7 @@ Both XMP import and reference matching add their adjustments at the top of the s
 
 For a RAW file, enable **Reduce noise on import** in the RAW import dialog before clicking **Import**. The choice applies to the RAW files in that batch and is remembered for the next import. RawNIND combines demosaicing and denoising for Bayer sensors. Other supported sensor layouts are processed in linear RGB before conversion to sRGB. The original RAW file is preserved.
 
-For a JPEG, TIFF or a developed RAW, choose **+ → Detail and grain → RGB noise reduction**. This adjustment processes the visible composite below it using NAFNet. Move the layer to choose its input, adjust its strength and paint on its mask to protect details. Inspect the result at 100% after the background render finishes. Both denoisers run locally using bundled models.
+For a JPEG, TIFF or a developed RAW, choose **+ → Detail and grain → RGB noise reduction**. This adjustment processes the visible composite below it using NAFNet. Move the layer to choose its input, adjust its strength and paint on its mask to protect details. Inspect the result at 100% after the background render finishes. The first RAW denoise downloads both RawNIND variants (58 MB total). The first RGB noise reduction layer downloads NAFNet (108 MB). PhotoCrap keeps these models in its local application data for subsequent offline use. Photos are processed on this computer.
 
 ## Merge or stamp layers
 

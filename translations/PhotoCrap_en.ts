@@ -7045,4 +7045,13 @@ Independent software, not affiliated with Adobe.</translation>
     <message><source>Créer de nouveaux calques</source><translation>Create new layers</translation></message>
     <message><source>Fermer</source><translation>Close</translation></message>
   </context>
+<context><name>Main</name>
+    <message><source>Le premier débruitage RAW télécharge le modèle (58 Mo). Il reste disponible hors ligne.</source><translation>The first RAW denoise downloads the model (58 MB). It remains available offline.</translation></message>
+</context>
+<context><name>Document</name>
+    <message><source>Préparer le modèle de débruitage RVB</source><translation>Prepare the RGB denoise model</translation></message>
+</context>
+<context><name>DenoiseModels</name>
+    <message><source>Impossible de préparer le modèle de débruitage. %1</source><translation>Could not prepare the denoise model. %1</translation></message>
+</context>
 </TS>

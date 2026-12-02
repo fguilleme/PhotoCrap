@@ -302,6 +302,9 @@ inline bool runOperationSmoke(QQuickWindow *window, Document &document, Document
     if (!require(QMetaObject::invokeMethod(properties, "reject"), "close the direct-source panel"))
         return false;
     if (PhotoCrap::Denoise::available()) {
+        QString modelError;
+        if (!require(PhotoCrap::Denoise::prepareRgbModel({}, modelError), qPrintable(modelError)))
+            return false;
         document.requestOpenFile(raw, false);
         if (!require(QTest::qWaitFor([&] { return !document.rawLoading(); }, 10000) &&
                          document.channelBits() == 16, "open the RAW without import denoising"))

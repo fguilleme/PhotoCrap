@@ -1,11 +1,11 @@
 #include "PhotoDenoise.h"
+#include "DenoiseModels.h"
 #include "ImageUtils.h"
 
 #include <QCache>
 #include <QCoreApplication>
 #include <QCryptographicHash>
-#include <QDir>
-#include <QFileInfo>
+#include <QFile>
 #include <QMutex>
 #include <QScopeGuard>
 #include <QThread>
@@ -29,16 +29,12 @@ bool available()
 #ifdef PHOTOCRAP_LOCAL_SURFACE
 namespace
 {
-Ort::Session loadSession(const QString &model)
+std::atomic_bool rgbReady{false};
+
+Ort::Session loadSession(Domain domain, const Cancel &cancel)
 {
     static Ort::Env environment(ORT_LOGGING_LEVEL_WARNING, "PhotoCrap Denoise");
-    const QDir      app(QCoreApplication::applicationDirPath());
-    QString         path;
-    for (const auto &dir : {"../Resources/models/", "models/", "../models/"}) {
-        path = app.filePath(QString::fromLatin1(dir) + model);
-        if (QFileInfo::exists(path))
-            break;
-    }
+    const auto path = modelPath(domain, cancel);
     Ort::SessionOptions options;
     options.SetIntraOpNumThreads(qBound(1, QThread::idealThreadCount() / 2, 4));
     options.SetGraphOptimizationLevel(ORT_ENABLE_EXTENDED);
@@ -50,17 +46,18 @@ Ort::Session loadSession(const QString &model)
 #endif
 }
 
-Ort::Session &sessionFor(Domain domain)
+Ort::Session &sessionFor(Domain domain, const Cancel &cancel)
 {
     if (domain == Domain::Bayer) {
-        static auto session = loadSession(QStringLiteral("rawdenoise-nind/model_bayer.onnx"));
+        static auto session = loadSession(domain, cancel);
         return session;
     }
     if (domain == Domain::Linear) {
-        static auto session = loadSession(QStringLiteral("rawdenoise-nind/model_linear.onnx"));
+        static auto session = loadSession(domain, cancel);
         return session;
     }
-    static auto session = loadSession(QStringLiteral("denoise-nafnet/model.onnx"));
+    static auto session = loadSession(domain, cancel);
+    rgbReady = true;
     return session;
 }
 
@@ -88,7 +85,7 @@ int ramp(int i, int start, int length, int stride, int overlap)
 
 QImage predict(const QImage &input, Domain domain, const Cancel &cancel)
 {
-    auto      &session = sessionFor(domain);
+    auto      &session = sessionFor(domain, cancel);
     const bool bayer   = domain == Domain::Bayer;
     const int  scale = bayer ? 2 : 1, channels = bayer ? 4 : 3;
     const auto info  = session.GetInputTypeInfo(0);
@@ -192,6 +189,31 @@ QImage predict(const QImage &input, Domain domain, const Cancel &cancel)
 }
 } // namespace
 #endif
+
+bool rgbModelReady()
+{
+#ifdef PHOTOCRAP_LOCAL_SURFACE
+    return rgbReady.load();
+#else
+    return false;
+#endif
+}
+
+bool prepareRgbModel(const Cancel &cancel, QString &error)
+{
+#ifdef PHOTOCRAP_LOCAL_SURFACE
+    try {
+        sessionFor(Domain::DisplayRgb, cancel);
+        return true;
+    } catch (const std::exception &e) {
+        error = QString::fromUtf8(e.what());
+    }
+#else
+    Q_UNUSED(cancel);
+    error = QCoreApplication::translate("RawImageReader", "Modèle de débruitage indisponible.");
+#endif
+    return false;
+}
 
 QImage run(const QImage &source, Domain domain, const Cancel &cancel, QString &error)
 {

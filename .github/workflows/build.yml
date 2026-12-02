@@ -31,9 +31,14 @@ jobs:
         run: cmake --build build --config Release --parallel 3
       - name: Download MoGe-2 for local inference test
         run: cmake "-DMODEL_FILE=${{ runner.temp }}/photocrap-test-moge.onnx" -P cmake/DownloadSurfaceTestModel.cmake
+      - name: Fetch denoise packages for inference tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download release-5.6.0 --repo darktable-org/darktable-ai --pattern rawdenoise-nind.dtmodel --pattern denoise-nafnet.dtmodel --dir "${{ runner.temp }}/denoise-fixtures"
       - name: Test engine and QML
         env:
           QT_FORCE_STDERR_LOGGING: '1'
+          PHOTOCRAP_TEST_DENOISE_DIR: ${{ runner.temp }}/denoise-fixtures
           PHOTOCRAP_TEST_MOGE_MODEL: ${{ runner.temp }}/photocrap-test-moge.onnx
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Upload test diagnostics

@@ -19,6 +19,7 @@ include(cmake/MeshOptimizer.cmake)
 
 set(PHOTOCRAP_CXX_SOURCES
     src/RawImageReader.cpp
+    src/filters/DenoiseModels.cpp
     src/filters/PhotoDenoise.cpp
     src/ToolInput.cpp
     src/CanvasItem.cpp
@@ -454,6 +455,7 @@ qt_add_library(photocrap_core STATIC
     src/storage/StreamingImageWriter.h
     src/storage/WebpExport.cpp src/storage/WebpExport.h
     src/RawImageReader.cpp
+    src/filters/DenoiseModels.cpp
     src/filters/PhotoDenoise.cpp
     src/RawImageReader.h
     src/DocumentLayers.cpp
@@ -1164,6 +1166,8 @@ else()
 endif()
 install(FILES src/model3d/LICENSE.cgltf DESTINATION "${cgltf_license_dir}" RENAME LICENSE)
 get_filename_component(model_license_dir "${cgltf_license_dir}" DIRECTORY)
+install(FILES packaging/licenses/RawNIND.txt packaging/licenses/NAFNet.txt
+    DESTINATION "${model_license_dir}/denoise")
 install(FILES "${photocrap_meshoptimizer_SOURCE_DIR}/LICENSE.md"
     DESTINATION "${model_license_dir}/meshoptimizer")
 if(APPLE)

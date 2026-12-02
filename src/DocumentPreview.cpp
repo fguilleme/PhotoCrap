@@ -52,12 +52,12 @@ QImage cachedScreenProxy(const Image &_source, const QSize &_size, QImage::Forma
 }
 } // namespace
 
-bool Document::hasVisibleDenoise() const
+bool Document::hasVisibleDenoise(const QVector<Layer> &layers)
 {
-    for (const auto &layer : m_layers) {
+    for (const auto &layer : layers) {
         if (layer.adjustmentType != QStringLiteral("denoise") || !layer.visible || layer.opacity <= 0)
             continue;
-        if (LayerGroups(m_layers).visible(layer))
+        if (LayerGroups(layers).visible(layer))
             return true;
     }
     return false;

@@ -193,6 +193,9 @@ void Document::setLayerVisible(int _i, bool _visible, bool revealGroup)
                 hiddenGroups.append(parent);
     if (layer.visible == _visible && hiddenGroups.isEmpty())
         return;
+    if (_visible && layer.adjustmentType == "denoise" &&
+        prepareRgbDenoise([this, _i, revealGroup] { setLayerVisible(_i, true, revealGroup); }))
+        return;
     m_visibilityBeforeIsolation.clear();
     m_isolatedLayer = -1;
     const QString label = tr("Visibilité du calque");

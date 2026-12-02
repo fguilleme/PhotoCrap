@@ -1,4 +1,6 @@
 #include "Document.h"
+#include "filters/PhotoDenoise.h"
+#include <limits>
 #include "ImagePixels.h"
 #include "ImageUtils.h"
 #include "filters/SelectiveColorFilter.h"
@@ -9,11 +11,31 @@
 #include <QtMath>
 #include <cmath>
 
+// Verify/download on a cancellable worker before adding or enabling the layer.
+// On failure the original stack stays editable and the same action can be retried.
+bool Document::prepareRgbDenoise(std::function<void()> resume)
+{
+    if (PhotoCrap::Denoise::rgbModelReady())
+        return false;
+    const auto prepare = [](Document &doc) {
+        QString error;
+        if (!PhotoCrap::Denoise::prepareRgbModel(doc.m_backgroundCancel, error))
+            return doc.fail(error);
+        return true;
+    };
+    if (deferOperation(tr("Préparer le modèle de débruitage RVB"), std::numeric_limits<qint64>::max() - 1,
+                       prepare, false, std::move(resume), false))
+        return true;
+    return !prepare(*this);
+}
+
 void Document::addAdjustmentLayer(const QString &_type)
 {
     const auto name = adjustmentName(_type);
     if (_type == "relight" || name.isEmpty() || !validSize(width(), height(), int(m_layers.size()) + 1) ||
         !validLayerStorage(width(), height(), 0, hasSelection() ? 1 : 0))
+        return;
+    if (_type == "denoise" && prepareRgbDenoise([this] { addAdjustmentLayer("denoise"); }))
         return;
     QVariantMap params = adjustmentDefaults(_type);
     endStroke();
@@ -57,6 +79,8 @@ void Document::addAdjustmentLayer(const QString &_type)
     if (fromSelection)
         emit selectionChanged();
     emit imageChanged();
+    if (_type == "denoise")
+        emit denoiseLayerAdded();
 }
 void Document::addFrequencySeparation(qreal _radius)
 {

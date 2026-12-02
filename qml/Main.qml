@@ -1237,7 +1237,7 @@ ApplicationWindow {
     }
     function addAdjustmentLayer(type) {
         editor.addAdjustmentLayer(type)
-        window.openActiveLayerProperties()
+        if (type !== "denoise") window.openActiveLayerProperties()
     }
     function queueLayerPreview(key, value) {
         if(!layerPreview.checked)return
@@ -1497,6 +1497,7 @@ ApplicationWindow {
                     !editor.directAdjustmentInfo.direct)
                 layerPropertiesDialog.reject()
         }
+        function onDenoiseLayerAdded() { window.openActiveLayerProperties() }
         function onErrorOccurred(message) {
             window.resumeAfterSave=false
             window.saveInFlight=false
@@ -5382,6 +5383,13 @@ ApplicationWindow {
                 id: rawDenoiseCheck
                 objectName: "rawDenoiseCheck"
                 text: qsTr("Réduire le bruit à l’import")
+            }
+            Label {
+                visible: rawDenoiseCheck.checked
+                text: qsTr("Le premier débruitage RAW télécharge le modèle (58 Mo). Il reste disponible hors ligne.")
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Studio.secondary
             }
         }
         footer: DialogButtonBox {

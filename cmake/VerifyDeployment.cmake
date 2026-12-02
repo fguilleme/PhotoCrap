@@ -19,6 +19,13 @@ function(require_deployed_file description)
     message(STATUS "Found ${description}: ${relative_match}")
 endfunction()
 
+file(GLOB_RECURSE graphs LIST_DIRECTORIES false "${DEPLOY_ROOT}/*.onnx")
+foreach(path IN LISTS graphs)
+    if(path MATCHES "/models/(rawdenoise-nind|denoise-nafnet)/")
+        message(FATAL_ERROR "Unexpected bundled denoise model: ${path}")
+    endif()
+endforeach()
+
 if(DEPLOY_PLATFORM STREQUAL "macOS")
     require_deployed_file("the application executable" "PhotoCrap.app/Contents/MacOS/PhotoCrap")
     require_deployed_file("the application icon" "PhotoCrap.app/Contents/Resources/PhotoCrap.icns")

@@ -15,4 +15,6 @@ using Cancel = std::shared_ptr<std::atomic_bool>;
 QImage run(const QImage &source, Domain domain, const Cancel &cancel, QString &error);
 QImage adjust(const QImage &source, double amount);
 bool   available();
+bool   rgbModelReady();
+bool   prepareRgbModel(const Cancel &cancel, QString &error);
 } // namespace PhotoCrap::Denoise

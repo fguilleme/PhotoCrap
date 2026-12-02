@@ -5,6 +5,7 @@
 #include "PreviewRenderWait.h"
 #include <QColorSpace>
 #include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -42,6 +43,35 @@ class MaskAdjustmentsTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void incompleteDenoisePackageLeavesLayerStackIntact()
+    {
+        if (!PhotoCrap::Denoise::available())
+            QSKIP("ONNX Runtime unavailable");
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const auto previous = qgetenv("PHOTOCRAP_TEST_DENOISE_DIR");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull())
+                qunsetenv("PHOTOCRAP_TEST_DENOISE_DIR");
+            else
+                qputenv("PHOTOCRAP_TEST_DENOISE_DIR", previous);
+        });
+        qputenv("PHOTOCRAP_TEST_DENOISE_DIR", tmp.path().toUtf8());
+        QFile package(tmp.filePath("denoise-nafnet.dtmodel"));
+        QVERIFY(package.open(QIODevice::WriteOnly));
+        package.write("truncated");
+        package.close();
+
+        Document doc;
+        doc.newDocument(32, 32, false);
+        const auto count = doc.layerCount();
+        QSignalSpy errors(&doc, &Document::errorOccurred);
+        doc.addAdjustmentLayer("denoise");
+        QTRY_COMPARE_WITH_TIMEOUT(errors.size(), 1, 10000);
+        QCOMPARE(doc.layerCount(), count);
+        QVERIFY(!PhotoCrap::Denoise::rgbModelReady());
+        QVERIFY(!QFileInfo::exists(tmp.filePath("cache/models/denoise/5.6.0/denoise-nafnet/model.onnx")));
+    }
     void rawDenoiseAtImport()
     {
         if (!PhotoCrap::Denoise::available())
@@ -78,6 +108,7 @@ private slots:
         const auto original = doc.composite();
         doc.setPreviewSize(60, 32);
         doc.addAdjustmentLayer("denoise");
+        QTRY_VERIFY_WITH_TIMEOUT(!doc.operationBusy(), 30000);
         QTRY_COMPARE_WITH_TIMEOUT(doc.displayComposite().size(), QSize(60, 32), 30000);
         const auto draft = doc.displayComposite();
         QCOMPARE(draft.size(), QSize(60, 32));

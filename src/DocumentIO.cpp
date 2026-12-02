@@ -1,5 +1,6 @@
 #include "Document.h"
 #include "DocumentStorage.h"
+#include "filters/PhotoDenoise.h"
 #include "ImageUtils.h"
 #include "ai/AiImageTypes.h"
 #include "ai/SurfaceGeometry.h"
@@ -1010,6 +1011,11 @@ bool Document::loadProject(const QString &_path)
         return fail(tr("Tracé actif invalide."));
     if (!operationStep(total, total))
         return false;
+    // A project from another computer may use a model this installation has
+    // never fetched. Resolve it on the open worker before publishing the stack.
+    QString modelError;
+    if (hasVisibleDenoise(layers) && !PhotoCrap::Denoise::prepareRgbModel(m_backgroundCancel, modelError))
+        return fail(modelError);
     Snapshot loaded{};
     loaded.channelBits   = bits;
     loaded.layers        = std::move(layers);
@@ -1070,6 +1076,9 @@ bool Document::exportImage(const QUrl &_url)
             tr("Export disponible en PNG, JPEG, BMP ou WebP (si le module Qt est installé)."));
     if (!operationStep(0, 4))
         return false;
+    QString modelError;
+    if (hasVisibleDenoise() && !PhotoCrap::Denoise::prepareRgbModel(m_backgroundCancel, modelError))
+        return fail(modelError);
     const bool jpeg = suffix == "jpg" || suffix == "jpeg";
     if ((suffix == "png" || suffix == "bmp" || jpeg || suffix == "webp") &&
         qint64(width()) * height() >= 4LL * 1024 * 1024) {

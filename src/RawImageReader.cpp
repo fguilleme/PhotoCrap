@@ -215,6 +215,8 @@ try {
         decoder->imgdata.params.gamm[1]      = 1.;
     }
     result = decoder->dcraw_process();
+    if (_cancel && _cancel->load())
+        return {{}, {}, true};
     if (!decoder->error.isEmpty())
         return {{}, decoder->error};
     if (result != LIBRAW_SUCCESS)

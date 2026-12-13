@@ -4,6 +4,14 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.30.2 — 13 décembre 2026
+
+- Les modèles de débruitage RAW et RVB sont téléchargés à la première utilisation, vérifiés puis conservés localement pour les utilisations hors ligne. Leur retrait de l’installeur réduit le téléchargement d’environ 166 Mo.
+- Pendant le réglage du flou de séparation de fréquences, les hautes fréquences sont temporairement masquées. Leur visibilité est rétablie au relâchement du curseur.
+- L’opacité des calques s’affiche en direct pendant le glissement du curseur, avec une seule étape d’annulation par réglage.
+- Les miniatures RAW des fichiers récents respectent l’orientation du fichier, y compris les rotations et les symétries.
+- PhotoCrap démarre avec un espace vide. Fermer l’accueil sans document ou fermer le dernier onglet ouvre le dialogue **Nouveau document** pour choisir les dimensions et le fond.
+
 ## v0.30.1 — 1er décembre 2026
 
 - **Finition du teint.** Un septième calque réglable réchauffe et éclaircit les tons moyens de la peau. Son masque protège la zone au-dessus de la lèvre supérieure avec une transition douce vers les joues.

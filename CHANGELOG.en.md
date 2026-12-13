@@ -2,6 +2,14 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.30.2 — December 13, 2026
+
+- RAW and RGB denoise models download on first use, are verified and remain available locally for offline use. Removing the models from the installer reduces the download by approximately 166 MB.
+- Adjusting the frequency separation blur temporarily hides the high-frequency layer. Its previous visibility returns when the slider is released.
+- Layer opacity previews update while dragging, with one undo step per adjustment.
+- Recent RAW thumbnails respect file orientation, including rotations and reflections.
+- PhotoCrap starts with an empty workspace. Closing the welcome screen without a document or closing the last tab opens **New document** to choose dimensions and the background.
+
 ## v0.30.1 — December 1, 2026
 
 - **Complexion finish.** A seventh adjustable layer warms and lifts skin midtones. Its mask protects the area above the upper lip and feathers the transition into the cheeks.

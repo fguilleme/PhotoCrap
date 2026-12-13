@@ -4,7 +4,7 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.30.1** · Dans **Retoucher un portrait**, le nouveau réglage **Finition du teint** réchauffe et éclaircit la peau tout en protégeant la zone au-dessus de la lèvre supérieure. Zoomez et déplacez la photo pour comparer l’effet en direct. [Espace de retouche portrait et réglages](docs/DOCUMENTS.md)
+**v0.30.2** · Installeur allégé grâce au téléchargement des modèles de débruitage à la première utilisation, aperçu du flou et de l’opacité pendant le glissement, miniatures RAW orientées et démarrage sans document automatique. [Notes de version](CHANGELOG.md)
 
 ## Évolutions depuis v0.21.0
 

@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.30.1** · In **Retouch a portrait**, the new **Complexion finish** control warms and lifts skin tones while protecting the area above the upper lip. Zoom and pan to compare the effect in the live preview. [Portrait workspace and controls](docs/en/DOCUMENTS.md#portrait-retouching-workspace)
+**v0.30.2** · A smaller installer with denoise models downloaded on first use, live blur and opacity previews while dragging, correctly oriented RAW thumbnails and an empty workspace at startup. [Release notes](CHANGELOG.en.md)
 
 ## User guide
 

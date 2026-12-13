@@ -4,13 +4,14 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QScopeGuard>
 #include <QStandardPaths>
-#include <QTemporaryFile>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <span>
 #include <stdexcept>
@@ -69,7 +70,7 @@ bool validGraph(const QString &path, const Graph &graph)
            hash.result().toHex() == graph.sha256;
 }
 
-void download(QTemporaryFile &file, const QUrl &url, const Package &pkg, const Cancel &cancel)
+void download(QFile &file, const QUrl &url, const Package &pkg, const Cancel &cancel)
 {
     QNetworkAccessManager manager;
     QNetworkRequest       request(url);
@@ -181,8 +182,14 @@ QString modelPath(Domain domain, const Cancel &cancel)
             fail(dir.absolutePath());
     }
     if (!validGraph(path, graph)) {
-        QTemporaryFile archive(dir.filePath("download-XXXXXX"));
-        if (!archive.open())
+        // QTemporaryFile can retain its native handle after close(), preventing
+        // the ZIP reader from reopening it on Windows. A plain QFile really
+        // closes before extraction, while the temporary directory owns cleanup.
+        QTemporaryDir downloadDir(dir.filePath("download-XXXXXX"));
+        if (!downloadDir.isValid())
+            fail(downloadDir.errorString());
+        QFile archive(downloadDir.filePath("package.dtmodel"));
+        if (!archive.open(QIODevice::WriteOnly))
             fail(archive.errorString());
         download(archive, url, pkg, cancel);
         extract(archive.fileName(), dir, pkg, cancel);

@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.24)
+
+# Run after Qt deployment and before sealing the application bundle. Derive the
+# architecture from the executable so native Intel and Apple Silicon packages
+# both work, including installations staged by CPack or DESTDIR.
+if(NOT DEFINED PHOTOCRAP_MACOS_APP)
+    set(PHOTOCRAP_MACOS_APP "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/PhotoCrap.app")
+endif()
+
+function(photocrap_macos_architectures binary output)
+    execute_process(COMMAND /usr/bin/lipo -archs "${binary}"
+        RESULT_VARIABLE result OUTPUT_VARIABLE architectures ERROR_VARIABLE error
+        OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "Cannot inspect ${binary}: ${error}")
+    endif()
+    separate_arguments(architectures UNIX_COMMAND "${architectures}")
+    set(${output} "${architectures}" PARENT_SCOPE)
+endfunction()
+
+photocrap_macos_architectures("${PHOTOCRAP_MACOS_APP}/Contents/MacOS/PhotoCrap" photocrap_app_archs)
+list(LENGTH photocrap_app_archs photocrap_arch_count)
+if(NOT photocrap_arch_count EQUAL 1)
+    message(STATUS "Keeping universal macOS dependencies (${photocrap_app_archs})")
+    return()
+endif()
+list(GET photocrap_app_archs 0 photocrap_arch)
+if(NOT photocrap_arch MATCHES "^(arm64|x86_64)$")
+    message(FATAL_ERROR "Unsupported macOS package architecture: ${photocrap_arch}")
+endif()
+
+set(photocrap_thinned 0)
+file(GLOB_RECURSE photocrap_bundle_files LIST_DIRECTORIES false "${PHOTOCRAP_MACOS_APP}/*")
+foreach(binary IN LISTS photocrap_bundle_files)
+    if(IS_SYMLINK "${binary}" OR NOT EXISTS "${binary}")
+        continue()
+    endif()
+    file(READ "${binary}" magic LIMIT 4 HEX)
+    if(NOT magic MATCHES "^(cafebabe|cafebabf|bebafeca|bfbafeca|feedface|feedfacf|cefaedfe|cffaedfe)$")
+        continue()
+    endif()
+    photocrap_macos_architectures("${binary}" architectures)
+    if(NOT photocrap_arch IN_LIST architectures)
+        message(FATAL_ERROR "${binary} has no ${photocrap_arch} architecture")
+    endif()
+    list(LENGTH architectures count)
+    if(count EQUAL 1)
+        continue()
+    endif()
+    if(PHOTOCRAP_VERIFY_MACOS_ARCHITECTURES)
+        message(FATAL_ERROR "Unexpected architectures in ${binary}: ${architectures}")
+    endif()
+    execute_process(COMMAND /usr/bin/lipo "${binary}" -thin "${photocrap_arch}"
+        -output "${binary}.thin"
+        RESULT_VARIABLE result ERROR_VARIABLE error)
+    if(NOT result EQUAL 0)
+        file(REMOVE "${binary}.thin")
+        message(FATAL_ERROR "Cannot thin ${binary}: ${error}")
+    endif()
+    file(RENAME "${binary}.thin" "${binary}")
+    math(EXPR photocrap_thinned "${photocrap_thinned} + 1")
+endforeach()
+message(STATUS "macOS ${photocrap_arch} package: ${photocrap_thinned} dependencies thinned")

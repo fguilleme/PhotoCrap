@@ -14,7 +14,7 @@ jobs:
       matrix:
         # Build the AppImage on the oldest runner so its glibc requirement is
         # compatible with newer mainstream Linux distributions.
-        os: [macos-15, ubuntu-22.04, windows-2022]
+        os: [macos-15, macos-15-intel, ubuntu-22.04, windows-2022]
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -91,6 +91,8 @@ jobs:
           hdiutil attach "$dmg_path" -nobrowse -readonly -mountpoint "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
           codesign --verify --deep --strict --verbose=2 "$mount_point/PhotoCrap.app"
+          cmake -DPHOTOCRAP_MACOS_APP="$mount_point/PhotoCrap.app" \
+            -DPHOTOCRAP_VERIFY_MACOS_ARCHITECTURES=ON -P cmake/MacBundleArchitecture.cmake
       - name: Create Linux AppImage
         if: runner.os == 'Linux'
         shell: bash

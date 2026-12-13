@@ -34,6 +34,9 @@ if(DEPLOY_PLATFORM STREQUAL "macOS")
     require_deployed_file("the Cocoa platform plugin" "PhotoCrap.app/Contents/PlugIns/platforms/libqcocoa.dylib")
     require_deployed_file("the Quick Look preview extension" "PhotoCrap.app/Contents/PlugIns/PhotoCrapPreview.appex/Contents/MacOS/PhotoCrapPreview")
     require_deployed_file("the Finder thumbnail extension" "PhotoCrap.app/Contents/PlugIns/PhotoCrapThumbnail.appex/Contents/MacOS/PhotoCrapThumbnail")
+    set(PHOTOCRAP_MACOS_APP "${DEPLOY_ROOT}/PhotoCrap.app")
+    set(PHOTOCRAP_VERIFY_MACOS_ARCHITECTURES TRUE)
+    include("${CMAKE_CURRENT_LIST_DIR}/MacBundleArchitecture.cmake")
     execute_process(
         COMMAND /usr/bin/codesign --verify --deep --strict --verbose=2
                 "${DEPLOY_ROOT}/PhotoCrap.app"

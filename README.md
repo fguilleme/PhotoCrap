@@ -25,6 +25,8 @@ Chaque release fournit un **DMG macOS arm64**, une **AppImage Linux x86_64**,
 un **installateur Windows x64** et un **ZIP Windows portable**, accompagnés de
 fichiers `.sha256`. Les paquets embarquent Qt. GitHub les publie après la
 validation des builds, tests et contrôles de déploiement des trois plateformes.
+Le packaging macOS prépare aussi un **DMG Intel x86_64**. Chaque DMG conserve
+uniquement l’architecture de son exécutable dans les bibliothèques et plugins embarqués.
 [Télécharger](https://github.com/fguilleme/PhotoCrap/releases/latest) ·
 [GitHub Actions](https://github.com/fguilleme/PhotoCrap/actions/workflows/build.yml)
 

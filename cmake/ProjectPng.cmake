@@ -14,7 +14,9 @@ set(photocrap_png_sources png.c pngerror.c pngget.c pngmem.c pngpread.c pngread.
     pngrtran.c pngrutil.c pngset.c pngtrans.c pngwio.c pngwrite.c pngwtran.c pngwutil.c)
 list(TRANSFORM photocrap_png_sources PREPEND "${photocrap_png_SOURCE_DIR}/")
 add_library(photocrap_png STATIC ${photocrap_png_sources})
-target_include_directories(photocrap_png SYSTEM PUBLIC
+# Pinned headers must precede Homebrew/system paths, including CPATH. Otherwise
+# pnglibconf.h may come from an installation configured against another zlib.
+target_include_directories(photocrap_png BEFORE PUBLIC
     "${photocrap_png_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/project-png")
 target_compile_definitions(photocrap_png PRIVATE PNG_ARM_NEON_OPT=0 PNG_INTEL_SSE_OPT=0)
 target_link_libraries(photocrap_png PRIVATE photocrap_raw_zlib)

@@ -21,7 +21,7 @@ set(photocrap_zlib_sources adler32.c compress.c crc32.c deflate.c gzclose.c gzli
     gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c)
 list(TRANSFORM photocrap_zlib_sources PREPEND "${photocrap_zlib_SOURCE_DIR}/")
 add_library(photocrap_raw_zlib STATIC ${photocrap_zlib_sources})
-target_include_directories(photocrap_raw_zlib SYSTEM PUBLIC "${photocrap_zlib_SOURCE_DIR}")
+target_include_directories(photocrap_raw_zlib BEFORE PUBLIC "${photocrap_zlib_SOURCE_DIR}")
 set_target_properties(photocrap_raw_zlib PROPERTIES AUTOMOC OFF AUTOUIC OFF POSITION_INDEPENDENT_CODE ON)
 
 if(UNIX)

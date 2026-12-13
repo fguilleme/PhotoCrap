@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.30.2** · A smaller installer with denoise models downloaded on first use, live blur and opacity previews while dragging, correctly oriented RAW thumbnails and an empty workspace at startup. [Release notes](CHANGELOG.en.md)
+**v0.30.3** · Separate macOS DMGs for **Apple Silicon** and **Intel**, with libraries limited to the package architecture and signature checks before publication. [Release notes](CHANGELOG.en.md)
 
 ## User guide
 
@@ -19,12 +19,11 @@ Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Li
 
 ## Download
 
-Each release provides a **macOS arm64 DMG**, a **Linux x86_64 AppImage**,
+Each release provides **macOS Apple Silicon and Intel DMGs**, a **Linux x86_64 AppImage**,
 a **Windows x64 installer**, and a **portable Windows ZIP**, with `.sha256`
-files. The packages bundle Qt. GitHub publishes them after builds, tests,
-and deployment checks pass on all three platforms.
-macOS packaging also builds an **Intel x86_64 DMG**. Each DMG keeps only its
-executable’s architecture in bundled libraries and plugins.
+files. The packages bundle Qt. Each DMG keeps only its executable’s architecture
+in bundled libraries and plugins. GitHub publishes the packages after builds,
+tests and deployment checks pass.
 [Download](https://github.com/fguilleme/PhotoCrap/releases/latest) ·
 [GitHub Actions](https://github.com/fguilleme/PhotoCrap/actions/workflows/build.yml)
 

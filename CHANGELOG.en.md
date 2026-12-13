@@ -2,6 +2,12 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.30.3 — December 13, 2026
+
+- **Smaller Apple Silicon DMG.** Bundled libraries and plugins keep only the arm64 slice. The application is signed again after other architectures are removed.
+- **macOS Intel version.** A separate x86_64 DMG joins the distributed packages. Both macOS versions are built and tested separately in GitHub Actions.
+- Deployment and final DMG checks verify each binary’s architecture and the application signature.
+
 ## v0.30.2 — December 13, 2026
 
 - RAW and RGB denoise models download on first use, are verified and remain available locally for offline use. Removing the models from the installer reduces the download by approximately 166 MB.

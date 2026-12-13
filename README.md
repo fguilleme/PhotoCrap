@@ -4,7 +4,7 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.30.2** · Installeur allégé grâce au téléchargement des modèles de débruitage à la première utilisation, aperçu du flou et de l’opacité pendant le glissement, miniatures RAW orientées et démarrage sans document automatique. [Notes de version](CHANGELOG.md)
+**v0.30.3** · Deux DMG macOS distincts pour **Apple Silicon** et **Intel**, avec des bibliothèques limitées à l’architecture du paquet et une vérification des signatures avant publication. [Notes de version](CHANGELOG.md)
 
 ## Évolutions depuis v0.21.0
 
@@ -21,12 +21,11 @@
 
 ## Télécharger
 
-Chaque release fournit un **DMG macOS arm64**, une **AppImage Linux x86_64**,
+Chaque release fournit des **DMG macOS Apple Silicon et Intel**, une **AppImage Linux x86_64**,
 un **installateur Windows x64** et un **ZIP Windows portable**, accompagnés de
-fichiers `.sha256`. Les paquets embarquent Qt. GitHub les publie après la
-validation des builds, tests et contrôles de déploiement des trois plateformes.
-Le packaging macOS prépare aussi un **DMG Intel x86_64**. Chaque DMG conserve
-uniquement l’architecture de son exécutable dans les bibliothèques et plugins embarqués.
+fichiers `.sha256`. Les paquets embarquent Qt. Chaque DMG conserve uniquement
+l’architecture de son exécutable dans les bibliothèques et plugins embarqués.
+GitHub les publie après validation des builds, tests et contrôles de déploiement.
 [Télécharger](https://github.com/fguilleme/PhotoCrap/releases/latest) ·
 [GitHub Actions](https://github.com/fguilleme/PhotoCrap/actions/workflows/build.yml)
 

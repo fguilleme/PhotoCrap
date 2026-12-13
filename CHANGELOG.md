@@ -4,6 +4,12 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.30.3 — 13 décembre 2026
+
+- **DMG Apple Silicon allégé.** Les bibliothèques et plugins embarqués conservent uniquement la tranche arm64. La signature est renouvelée après le retrait des autres architectures.
+- **Version macOS Intel.** Un DMG x86_64 distinct rejoint les paquets distribués. Les deux versions macOS sont compilées et testées séparément dans GitHub Actions.
+- Le déploiement et le DMG final sont contrôlés pour vérifier la présence de l’architecture attendue dans chaque binaire et la validité de la signature.
+
 ## v0.30.2 — 13 décembre 2026
 
 - Les modèles de débruitage RAW et RVB sont téléchargés à la première utilisation, vérifiés puis conservés localement pour les utilisations hors ligne. Leur retrait de l’installeur réduit le téléchargement d’environ 166 Mo.

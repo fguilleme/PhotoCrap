@@ -76,7 +76,7 @@ struct SelectionMemory {
 };
 } // namespace
 
-Document::Document(QObject *_parent) : QObject(_parent)
+Document::Document(QObject *_parent, bool _createDefault) : QObject(_parent)
 {
     m_planeOffloadTimer.setSingleShot(true);
     m_planeOffloadTimer.setInterval(500);
@@ -262,7 +262,15 @@ Document::Document(QObject *_parent) : QObject(_parent)
             (m_drawing || m_previewingLayer || m_selectionTaskStateId != m_stateId))
             cancelSelectionOperation();
     });
-    newDocument(1280, 800);
+    if (_createDefault)
+        newDocument(1280, 800);
+    else {
+        m_size = QSize(0, 0);
+        m_active = -1;
+        resetHistory(true);
+        m_selectedLayers.clear();
+        m_layerSelectionAnchor = -1;
+    }
 }
 Document::~Document()
 {

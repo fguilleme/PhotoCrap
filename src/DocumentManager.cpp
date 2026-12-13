@@ -20,7 +20,7 @@ DocumentManager::DocumentManager(AiSettings *settings, QObject *parent)
 DocumentManager::Entry DocumentManager::makeEntry(bool placeholder)
 {
     Entry entry;
-    entry.document = new Document(this);
+    entry.document = new Document(this, false);
     entry.ai       = new AiImageController(entry.document, m_settings, entry.document);
     entry.ai->setDocumentManager(this);
     entry.meshy       = new MeshyController(entry.document, m_settings);
@@ -128,7 +128,9 @@ QImage DocumentManager::surfacePreview(const QString &id) const
 QVariantList DocumentManager::documents() const
 {
     QVariantList list;
-    for (const auto &entry : m_entries)
+    for (const auto &entry : m_entries) {
+        if (entry.placeholder && entry.document->width() == 0)
+            continue;
         list.append(
             QVariantMap{{"id", entry.document->documentId()},
                         {"name", entry.document->name()},
@@ -137,6 +139,7 @@ QVariantList DocumentManager::documents() const
                         {"busy", entry.document->pixelEditBusy() || entry.document->rawLoading()},
                         {"aiBusy", entry.ai->busy() || entry.meshy->busy()},
                         {"pendingResult", entry.ai->pendingResult()}});
+    }
     return list;
 }
 bool DocumentManager::activate(const QString &id)

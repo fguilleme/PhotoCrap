@@ -16,6 +16,13 @@ inline bool runDocumentsSmoke(QQuickWindow *window, DocumentManager &manager, Ai
         return ok;
     };
     auto *first = manager.activeDocument();
+    auto *startupArtboard = window->findChild<QQuickItem *>("artboard");
+    if (!require(manager.documents().isEmpty() && first->layers().isEmpty() &&
+                     first->width() == 0 && !window->property("hasDocument").toBool() &&
+                     startupArtboard && !startupArtboard->isVisible() &&
+                     window->title() == "PhotoCrap",
+                 "startup has no image, background layer or untitled tab"))
+        return false;
     first->newDocument(200, 140, true, 16);
     first->setBackgroundEditThreshold(-1);
     first->setColor(Qt::red);
@@ -267,6 +274,43 @@ inline bool runDocumentsSmoke(QQuickWindow *window, DocumentManager &manager, Ai
         return false;
     QTest::keyClick(window, next.first()[0].key(), next.first()[0].keyboardModifiers());
     QTest::qWait(80);
-    return require(manager.activeDocument() == first,
-                   "the configurable next-document shortcut wraps from last tab to first");
+    if (!require(manager.activeDocument() == first,
+                 "the configurable next-document shortcut wraps from last tab to first"))
+        return false;
+    while (manager.count() > 1)
+        if (!require(manager.closeDocument(manager.activeId(), true), "close remaining tabs"))
+            return false;
+    if (!require(manager.closeDocument(manager.activeId(), true), "close the last document"))
+        return false;
+    if (!require(manager.documents().isEmpty() && manager.activeDocument()->layers().isEmpty() &&
+                     !window->property("hasDocument").toBool() && window->title() == "PhotoCrap",
+                 "closing the last document leaves no canvas, layers or untitled tab"))
+        return false;
+    auto *newDialog = window->findChild<QObject *>("newDialog");
+    auto *welcome = window->findChild<QObject *>("welcomeDialog");
+    if (!require(newDialog && welcome && QTest::qWaitFor([&] {
+            return newDialog->property("visible").toBool();
+        }), "closing the last document offers new document options"))
+        return false;
+    QMetaObject::invokeMethod(newDialog, "reject");
+    QTest::qWait(100);
+    if (!require(!newDialog->property("visible").toBool(), "canceling creation keeps the dialog closed"))
+        return false;
+    QMetaObject::invokeMethod(welcome, "open");
+    QTest::qWait(80);
+    QMetaObject::invokeMethod(welcome, "close");
+    if (!require(QTest::qWaitFor([&] { return newDialog->property("visible").toBool(); }),
+                 "closing welcome without a document offers creation options"))
+        return false;
+    QMetaObject::invokeMethod(newDialog, "accept");
+    QTest::qWait(100);
+    if (!require(!manager.needsNewDocument() && manager.count() == 1,
+                 "accepting options creates a document in the placeholder tab"))
+        return false;
+    QMetaObject::invokeMethod(welcome, "open");
+    QTest::qWait(80);
+    QMetaObject::invokeMethod(welcome, "close");
+    QTest::qWait(100);
+    return require(!newDialog->property("visible").toBool(),
+                   "closing welcome with a real document preserves the workspace");
 }

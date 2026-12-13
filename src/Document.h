@@ -329,7 +329,7 @@ class Document : public QObject
     Q_PROPERTY(bool editingVectorMask READ editingVectorMask NOTIFY layersChanged)
     Q_PROPERTY(QVariantMap directAdjustmentInfo READ directAdjustmentInfo NOTIFY layersChanged)
 public:
-    explicit Document(QObject *_parent = nullptr);
+    explicit Document(QObject *_parent = nullptr, bool _createDefault = true);
     ~Document() override;
     bool transformActive() const
     {

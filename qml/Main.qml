@@ -12,6 +12,7 @@ import PhotoCrap.Native 1.0
 ApplicationWindow {
     id: window
     readonly property ImageDocument editor: documents.activeDocument
+    readonly property bool hasDocument: editor.width > 0 && editor.height > 0
     readonly property var aiImages: documents.activeAi
     readonly property var meshy: documents.activeMeshy
     readonly property bool activeAiWork: aiImages.busy || aiImages.pendingResult || meshy.busy
@@ -24,7 +25,7 @@ ApplicationWindow {
     minimumWidth: 1000
     minimumHeight: 680
     visible: true
-    title: (editor.modified ? "● " : "") + editor.name + " — PhotoCrap"
+    title: hasDocument ? (editor.modified ? "● " : "") + editor.name + " — PhotoCrap" : "PhotoCrap"
     color: Studio.rail
     font.pixelSize: 12
     palette.window: Studio.panel
@@ -459,7 +460,7 @@ ApplicationWindow {
             if (info.editingVectorMask) info.editingMask = true
             return info
         }
-        return {name:"", opacity:1, blend:0, locked:false, kind:"pixel", parameters:({}), hasMask:false, maskEnabled:true, clippingMask:false, groupId:"", groupCollapsed:false, selected:false}
+        return {name:"", opacity:1, blend:0, locked:false, visible:false, kind:"pixel", parameters:({}), hasMask:false, maskEnabled:true, editingMask:false, editingVectorMask:false, direct:false, clippingMask:false, groupId:"", groupCollapsed:false, selected:false}
     }
     readonly property bool frequencyPrepared: isPreparedFrequency(activeInfo)
     readonly property bool relightPaintMode: activeInfo.adjustmentType === "relight" && !activeInfo.editingMask && window.paintToolActive
@@ -681,6 +682,7 @@ ApplicationWindow {
     }
     function resetToolLayout() { workspaceSettings.resetToolLayout() }
     function fitCanvas() {
+        if (!window.hasDocument) { zoom = 1; centerCanvas(); return }
         zoom = Math.max(0.02, Math.min(1, (viewport.width-110)/editor.width, (viewport.height-110)/editor.height))
         centerCanvas()
     }
@@ -1144,6 +1146,13 @@ ApplicationWindow {
             Qt.callLater(function() { window.close() })
         }
     }
+    function offerNewDocument() {
+        Qt.callLater(function() {
+            if (documents.needsNewDocument() && !welcomeDialog.opened &&
+                    !window.blockingModalOpen && !window.quittingDocuments)
+                newDialog.open()
+        })
+    }
     function perform(action) {
         if (action === "new") newDialog.open()
         else if (action === "open") { importing = false; openDialog.open() }
@@ -1426,6 +1435,7 @@ ApplicationWindow {
             documents.saveView(departingView)
         }
         function onActiveChanged() {
+            window.offerNewDocument()
             window.spacePressed=false
             window.rulerVisible=false
             window.colorSamples=[]
@@ -1553,15 +1563,15 @@ ApplicationWindow {
     Timer { id: layerPreviewTimer; interval: 16; onTriggered: window.flushLayerPreview() }
     Timer { id: workspaceSaveTimer; interval: 250; onTriggered: window.saveWorkspaceLayout() }
 
-    Action { id: closeDocumentAction; objectName: "closeDocumentAction"; text: qsTr("Fermer le document"); shortcut: (shortcuts.revision, shortcuts.sequence("closeDocument")); enabled: !window.modalOpen && !window.saveInFlight; onTriggered: window.closeDocument(documents.activeId) }
-    Shortcut { sequence: (shortcuts.revision, shortcuts.sequence("nextDocument")); enabled: !window.modalOpen && !window.saveInFlight; onActivated: { const list=documents.documents;const i=list.findIndex(function(d){return d.id===documents.activeId});window.activateDocument(list[(i+1)%list.length].id) } }
-    Shortcut { sequence: (shortcuts.revision, shortcuts.sequence("previousDocument")); enabled: !window.modalOpen && !window.saveInFlight; onActivated: { const list=documents.documents;const i=list.findIndex(function(d){return d.id===documents.activeId});window.activateDocument(list[(i+list.length-1)%list.length].id) } }
+    Action { id: closeDocumentAction; objectName: "closeDocumentAction"; text: qsTr("Fermer le document"); shortcut: (shortcuts.revision, shortcuts.sequence("closeDocument")); enabled: window.hasDocument && !window.modalOpen && !window.saveInFlight; onTriggered: window.closeDocument(documents.activeId) }
+    Shortcut { sequence: (shortcuts.revision, shortcuts.sequence("nextDocument")); enabled: documents.documents.length > 1 && !window.modalOpen && !window.saveInFlight; onActivated: { const list=documents.documents;const i=list.findIndex(function(d){return d.id===documents.activeId});window.activateDocument(list[(i+1)%list.length].id) } }
+    Shortcut { sequence: (shortcuts.revision, shortcuts.sequence("previousDocument")); enabled: documents.documents.length > 1 && !window.modalOpen && !window.saveInFlight; onActivated: { const list=documents.documents;const i=list.findIndex(function(d){return d.id===documents.activeId});window.activateDocument(list[(i+list.length-1)%list.length].id) } }
     Action { id: newAction; text: qsTr("Nouveau…"); shortcut: (shortcuts.revision, shortcuts.sequence("new")); enabled: !window.modalOpen; onTriggered: guard("new") }
     Action { id: openAction; text: qsTr("Ouvrir…"); shortcut: (shortcuts.revision, shortcuts.sequence("open")); enabled: !window.modalOpen; onTriggered: guard("open") }
-    Action { id: saveAction; text: qsTr("Enregistrer le projet"); shortcut: (shortcuts.revision, shortcuts.sequence("save")); enabled: !window.modalOpen && !editor.pixelEditBusy; onTriggered: { resumeAfterSave=false; save(false) } }
-    Action { id: saveAsAction; text: qsTr("Enregistrer sous…"); shortcut: (shortcuts.revision, shortcuts.sequence("saveAs")); enabled: !window.modalOpen && !editor.pixelEditBusy; onTriggered: { resumeAfterSave=false; save(true) } }
-    Action { id: exportAction; text: qsTr("Exporter l’image…"); shortcut: (shortcuts.revision, shortcuts.sequence("export")); enabled: !window.modalOpen && !editor.pixelEditBusy; onTriggered: exportDialog.open() }
-    Action { id: importAction; text: qsTr("Importer comme calque…"); shortcut: (shortcuts.revision, shortcuts.sequence("import")); enabled: !window.modalOpen; onTriggered: { importing=true; openDialog.open() } }
+    Action { id: saveAction; text: qsTr("Enregistrer le projet"); shortcut: (shortcuts.revision, shortcuts.sequence("save")); enabled: window.hasDocument && !window.modalOpen && !editor.pixelEditBusy; onTriggered: { resumeAfterSave=false; save(false) } }
+    Action { id: saveAsAction; text: qsTr("Enregistrer sous…"); shortcut: (shortcuts.revision, shortcuts.sequence("saveAs")); enabled: window.hasDocument && !window.modalOpen && !editor.pixelEditBusy; onTriggered: { resumeAfterSave=false; save(true) } }
+    Action { id: exportAction; text: qsTr("Exporter l’image…"); shortcut: (shortcuts.revision, shortcuts.sequence("export")); enabled: window.hasDocument && !window.modalOpen && !editor.pixelEditBusy; onTriggered: exportDialog.open() }
+    Action { id: importAction; text: qsTr("Importer comme calque…"); shortcut: (shortcuts.revision, shortcuts.sequence("import")); enabled: window.hasDocument && !window.modalOpen; onTriggered: { importing=true; openDialog.open() } }
     Action { id: undoAction; text: qsTr("Annuler"); shortcut: (shortcuts.revision, shortcuts.sequence("undo")); enabled: (editor.transformActive || editor.canUndo || editor.selectionBusy || editor.pixelEditBusy) && (!window.modalOpen || editor.transformActive || editor.operationBusy || editor.selectionBusy); onTriggered: editor.undo() }
     Action { id: redoAction; text: qsTr("Rétablir"); shortcut: (shortcuts.revision, shortcuts.sequence("redo")); enabled: (editor.canRedo || editor.selectionBusy || editor.pixelEditBusy) && (!window.modalOpen || editor.operationBusy); onTriggered: editor.redo() }
     Action { id: cutAction; objectName: "cutAction"; text: qsTr("Couper"); shortcut: (shortcuts.revision, shortcuts.sequence("cut")); enabled: !window.editingText && !window.modalOpen && !editor.pixelEditBusy && editor.hasSelection && !activeInfo.locked && (activeInfo.kind === "pixel" || editor.editingMask); onTriggered: editor.cut() }
@@ -1575,7 +1585,7 @@ ApplicationWindow {
     Action { id: selectAction; text: qsTr("Tout sélectionner"); shortcut: (shortcuts.revision, shortcuts.sequence("selectAll")); enabled: !window.editingText && !window.modalOpen; onTriggered: editor.selectAll() }
     Action { id: deselectAction; text: qsTr("Désélectionner"); shortcut: (shortcuts.revision, shortcuts.sequence("deselect")); enabled: (editor.hasSelection || editor.polygonLassoActive) && !window.editingText && !window.modalOpen; onTriggered: editor.deselect() }
     Action { id: deleteAction; text: qsTr("Effacer les pixels"); shortcut: (shortcuts.revision, shortcuts.sequence("clear")); enabled: !window.editingText && !window.modalOpen; onTriggered: { if(window.penToolActive)editor.deletePenPoints();else if(window.sliceToolActive) editor.deleteActiveSlice(); else editor.clearSelected() } }
-    Action { id: addAction; text: qsTr("Nouveau calque"); shortcut: (shortcuts.revision, shortcuts.sequence("newLayer")); enabled: !window.modalOpen; onTriggered: editor.addLayer() }
+    Action { id: addAction; text: qsTr("Nouveau calque"); shortcut: (shortcuts.revision, shortcuts.sequence("newLayer")); enabled: window.hasDocument && !window.modalOpen; onTriggered: editor.addLayer() }
     Action { id: duplicateAction; text: editor.hasSelection && !editor.editingMask ? qsTr("Nouveau calque par copie de sélection") : qsTr("Dupliquer le calque"); shortcut: (shortcuts.revision, shortcuts.sequence("duplicateLayer")); enabled: !window.modalOpen && !editor.pixelEditBusy; onTriggered: { if(editor.hasSelection && !editor.editingMask)editor.layerViaSelection(false);else editor.duplicateLayer() } }
     Action { id: mergeAction; objectName: "mergeLayersAction"; text: editor.selectedLayerCount > 1 ? qsTr("Fusionner les calques sélectionnés") : activeInfo.kind === "group" ? qsTr("Fusionner le groupe") : qsTr("Fusionner vers le bas"); shortcut: (shortcuts.revision, shortcuts.sequence("mergeLayers")); enabled: !window.editingText && !window.modalOpen && editor.layerMergeActions.selected; onTriggered: editor.mergeLayers("selected") }
     Action { id: mergeVisibleAction; objectName: "mergeVisibleAction"; text: qsTr("Fusionner les calques visibles"); shortcut: (shortcuts.revision, shortcuts.sequence("mergeVisible")); enabled: !window.editingText && !window.modalOpen && editor.layerMergeActions.visible; onTriggered: editor.mergeLayers("visible") }
@@ -3137,6 +3147,7 @@ ApplicationWindow {
                     ViewportRuler {
                         id: horizontalRuler
                         objectName: "horizontalViewportRuler"
+                        visible: window.hasDocument
                         x: 24; width: parent.width-24; height: 24
                         documentLength: editor.width
                         zoom: window.zoom
@@ -3145,6 +3156,7 @@ ApplicationWindow {
                     ViewportRuler {
                         id: verticalRuler
                         objectName: "verticalViewportRuler"
+                        visible: window.hasDocument
                         y: 24; width: 24; height: parent.height-24
                         vertical: true
                         documentLength: editor.height
@@ -3224,6 +3236,7 @@ ApplicationWindow {
                         Item {
                             id: artboard
                             objectName: "artboard"
+                            visible: window.hasDocument
                             property real selectionAntPhase: 0
                             x: (viewport.contentWidth-width)/2; y: (viewport.contentHeight-height)/2
                             width: editor.width*zoom; height: editor.height*zoom
@@ -4124,6 +4137,7 @@ ApplicationWindow {
             Rectangle {
                 id: dockArea
                 objectName: "rightPanelDock"
+                enabled: window.hasDocument
                 visible: !window.panelsTemporarilyHidden
                 Layout.preferredWidth: window.dockWidth
                 Layout.minimumWidth: 230
@@ -4304,7 +4318,7 @@ ApplicationWindow {
                     RowLayout {
                         visible: window.height >= 800 && !window.inspectorCollapsed
                         Layout.fillWidth: true
-                        Label { text: editor.width+" × "+editor.height+" px"; color: "#9ba7b5"; font.pixelSize: 11 }
+                        Label { visible: window.hasDocument; text: editor.width+" × "+editor.height+" px"; color: "#9ba7b5"; font.pixelSize: 11 }
                         Item { Layout.fillWidth: true }
                         Label { text: qsTr("sRGB"); color: "#74828e"; font.pixelSize: 10 }
                     }
@@ -5019,8 +5033,8 @@ ApplicationWindow {
                 Label { text: window.relightPaintMode ? qsTranslate("Document", "Rééclairage") : window.toolName; color: Studio.ink; font.pixelSize: 11; font.weight: Font.DemiBold; Layout.maximumWidth: 160; elide: Text.ElideRight }
                 Rectangle { width: 1; height: 14; color: Studio.line }
                 Label { text: editor.denoiseRendering ? qsTr("Calcul du débruitage…") : window.status; color: Studio.muted; font.pixelSize: 11; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight }
-                Label { text: editor.width + " × " + editor.height + " px"; color: Studio.secondary; font.pixelSize: 11 }
-                Label { objectName: "documentDepthLabel"; text: qsTr("RVB") + " / " + editor.channelBits; color: Studio.muted; font.pixelSize: 11 }
+                Label { visible: window.hasDocument; text: editor.width + " × " + editor.height + " px"; color: Studio.secondary; font.pixelSize: 11 }
+                Label { visible: window.hasDocument; objectName: "documentDepthLabel"; text: qsTr("RVB") + " / " + editor.channelBits; color: Studio.muted; font.pixelSize: 11 }
                 Rectangle { width: 1; height: 14; color: Studio.line }
                 IconButton { glyph: "−"; implicitWidth: 28; implicitHeight: 28; hint: qsTr("Zoom arrière"); onClicked: setZoom(zoom/1.25) }
                 IconButton { objectName: "actualSizeButton"; text: Math.round(zoom * 100) + " %"; implicitWidth: 54; implicitHeight: 28; hint: qsTr("Taille réelle (100 %)"); onClicked: setZoom(1) }
@@ -5166,6 +5180,7 @@ ApplicationWindow {
     Dialog {
         id: welcomeDialog
         objectName: "welcomeDialog"
+        onClosed: window.offerNewDocument()
         title: qsTr("Bienvenue dans PhotoCrap")
         anchors.centerIn: parent
         width: Math.min(900, window.width - 80)

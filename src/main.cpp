@@ -340,7 +340,7 @@ int main(int argc, char *argv[])
         if (window)
             QMetaObject::invokeMethod(window, "openNativeDocument", Q_ARG(QVariant, QVariant(url)));
     });
-    if (args.contains("--demo") || smoke)
+    if (args.contains("--demo") || (smoke && !args.contains("--documents-test")))
         document.createDemo();
     else if (args.size() > 1 && !args[1].startsWith("--")) {
         const QUrl url = QUrl::fromLocalFile(args[1]);

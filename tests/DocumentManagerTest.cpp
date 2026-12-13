@@ -8,6 +8,25 @@ class DocumentManagerTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void defaultDocumentRequiresCreationOptions()
+    {
+        AiSettings settings(nullptr, false);
+        DocumentManager manager(&settings);
+        QVERIFY(manager.needsNewDocument());
+        QVERIFY(manager.documents().isEmpty());
+        QVERIFY(manager.activeDocument()->layers().isEmpty());
+        QCOMPARE(manager.activeDocument()->width(), 0);
+        QVERIFY(manager.newDocument(40, 30, true, 16));
+        QVERIFY(!manager.needsNewDocument());
+        QVERIFY(manager.closeDocument(manager.activeId()));
+        QVERIFY(manager.needsNewDocument());
+        QVERIFY(manager.documents().isEmpty());
+        QVERIFY(manager.activeDocument()->layers().isEmpty());
+        QCOMPARE(manager.activeDocument()->width(), 0);
+        QVERIFY(manager.newDocument(60, 50, false));
+        QVERIFY(!manager.needsNewDocument());
+    }
+
     void independentDocumentsAndViews()
     {
         AiSettings      settings(nullptr, false);
@@ -109,6 +128,7 @@ private slots:
     {
         AiSettings      settings(nullptr, false);
         DocumentManager manager(&settings);
+        QVERIFY(manager.newDocument(40, 30, true));
         auto *          first = manager.activeDocument();
         first->addLayer();
         const auto         id = first->documentId();

@@ -4435,10 +4435,20 @@ ApplicationWindow {
                         Label { text: qsTr("Opacité"); color: Studio.muted; font.pixelSize: 11 }
                         DarkSlider {
                             id: layerOpacity; Accessible.name: qsTr("Opacité du calque"); Layout.fillWidth: true; Layout.minimumWidth: 30; from: 0; to: 1; stepSize: 0.01
-                            onMoved: if (!pressed) editor.setLayerOpacity(editor.activeLayer, value)
+                            objectName: "layerOpacitySlider"
+                            onMoved: {
+                                if (pressed) editor.previewLayerOpacity(editor.activeLayer, value)
+                                else editor.setLayerOpacity(editor.activeLayer, value)
+                            }
                             enabled: !activeInfo.locked
                             value: window.activeInfo.opacity
-                            onPressedChanged: if(!pressed) editor.setLayerOpacity(editor.activeLayer,value)
+                            onPressedChanged: {
+                                if (pressed) editor.beginLayerPreview()
+                                else {
+                                    editor.previewLayerOpacity(editor.activeLayer, value)
+                                    editor.finishLayerPreview(qsTr("Opacité du calque"))
+                                }
+                            }
                         }
                         Label { text: Math.round(layerOpacity.value*100)+" %"; color: Studio.secondary; font.pixelSize: 11; Layout.preferredWidth: 38 }
                     }

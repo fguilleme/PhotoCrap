@@ -298,6 +298,22 @@ void Document::setLayerOpacity(int _i, qreal _opacity)
         return;
     edit(tr("Opacité du calque"), [&] { m_layers[_i].opacity = _opacity; });
 }
+void Document::previewLayerOpacity(int index, qreal opacity)
+{
+    index = finishTextForLayer(index);
+    if (index < 0 || index >= m_layers.size() || !std::isfinite(opacity))
+        return;
+    if (!m_previewingLayer)
+        beginLayerPreview();
+    opacity = qBound(0., opacity, 1.);
+    if (qFuzzyCompare(m_layers[index].opacity, opacity))
+        return;
+    m_layers[index].opacity = opacity;
+    m_layerPreviewChanged = true;
+    m_fullCompositeDirty = true;
+    m_cacheDirty = true;
+    requestPreviewRender(true);
+}
 void Document::setLayerBlend(int _i, int _blend)
 {
     _i = finishTextForLayer(_i);

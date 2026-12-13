@@ -1270,6 +1270,7 @@ public:
     Q_INVOKABLE void toggleLayerIsolation(int _index);
     Q_INVOKABLE void setLayerLocked(int _index, bool _locked);
     Q_INVOKABLE void setLayerOpacity(int _index, qreal _opacity);
+    Q_INVOKABLE void previewLayerOpacity(int _index, qreal _opacity);
     Q_INVOKABLE void setLayerBlend(int _index, int _blend);
     Q_INVOKABLE void previewLayerBlend(int _index, int _blend);
     Q_INVOKABLE void setClippingMask(bool _enabled);

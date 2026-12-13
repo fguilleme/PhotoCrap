@@ -12422,6 +12422,34 @@ private slots:
         qInfo() << "24 MP / 16-bit frequency retouch submission ns:" << elapsed;
     }
 
+    void layerOpacityDragRendersBeforeReleaseAndCommitsOnce()
+    {
+        Document d;
+        QVERIFY(d.newDocument(24, 24));
+        d.addLayer();
+        d.setColor(Qt::black);
+        d.fillWithColor(true);
+        const auto original = d.composite();
+        const int history = d.historyIndex();
+        d.beginLayerPreview();
+        d.previewLayerOpacity(d.activeLayer(), .25);
+        QTRY_VERIFY(qAbs(d.displayComposite().pixelColor(12, 12).red() - 191) <= 1);
+        QCOMPARE(d.historyIndex(), history);
+        d.previewLayerOpacity(d.activeLayer(), .75);
+        QTRY_VERIFY(qAbs(d.displayComposite().pixelColor(12, 12).red() - 64) <= 1);
+        QCOMPARE(d.historyIndex(), history);
+        d.finishLayerPreview("Opacité du calque");
+        QCOMPARE(d.historyIndex(), history + 1);
+        d.undo();
+        QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), original.pixelColor(12, 12));
+        d.beginLayerPreview();
+        d.previewLayerOpacity(d.activeLayer(), .5);
+        QTRY_VERIFY(qAbs(d.displayComposite().pixelColor(12, 12).red() - 128) <= 1);
+        d.cancelLayerPreview();
+        QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), original.pixelColor(12, 12));
+        QCOMPARE(d.historyIndex(), history);
+    }
+
     void frequencyRadiusDragShowsLowBandTemporarily()
     {
         for (const int active : {1, 2}) {

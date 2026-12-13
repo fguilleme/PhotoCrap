@@ -1663,6 +1663,51 @@ private slots:
         QCOMPARE(d.layerImage(0).pixelColor(0, 0).alpha(), 0);
     }
 
+    void rawEmbeddedThumbnailOrientation_data()
+    {
+        QTest::addColumn<int>("orientation");
+        QTest::addColumn<bool>("bitmap");
+        for (bool bitmap : {false, true})
+            for (int orientation = 1; orientation <= 8; ++orientation)
+                QTest::newRow(qPrintable(QString("%1-%2").arg(bitmap ? "bitmap" : "jpeg").arg(orientation)))
+                    << orientation << bitmap;
+    }
+
+    void rawEmbeddedThumbnailOrientation()
+    {
+        QFETCH(int, orientation);
+        QFETCH(bool, bitmap);
+        QTemporaryDir dir;
+        const auto write = [&](const QString &name, int value) {
+            const auto path = dir.filePath(name);
+            QFile file(path);
+            if (!file.open(QIODevice::WriteOnly))
+                return QString{};
+            file.write(RawTestImage::dngWithThumbnail(value, bitmap));
+            return path;
+        };
+        const auto basePath = write("base.dng", 1);
+        const auto path = write("rotated.dng", orientation);
+        const auto base = RawImageReader::embeddedThumbnail(basePath);
+        QVERIFY(!base.isNull());
+        QTransform transform;
+        switch (orientation) {
+        case 2: transform.scale(-1, 1); break;
+        case 3: transform.rotate(180); break;
+        case 4: transform.scale(1, -1); break;
+        case 5: transform = QTransform(0, 1, 1, 0, 0, 0); break;
+        case 6: transform.rotate(90); break;
+        case 7: transform = QTransform(0, -1, -1, 0, 0, 0); break;
+        case 8: transform.rotate(270); break;
+        }
+        const auto expected = base.transformed(transform).convertToFormat(QImage::Format_RGB32);
+        const auto actual = RawImageReader::embeddedThumbnail(path);
+        QCOMPARE(actual.convertToFormat(QImage::Format_RGB32), expected);
+        const QSize bounds(18, 30);
+        const auto scaled = RawImageReader::embeddedThumbnail(path, bounds);
+        QCOMPARE(scaled.size(), expected.size().scaled(bounds, Qt::KeepAspectRatio));
+    }
+
     void rawDecoderDevelopsSixteenBitSensorData()
     {
         QTemporaryDir dir;

@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <QFileInfo>
 #include <QImageReader>
+#include <QTransform>
 #include <QStringList>
 #include <cstring>
 #include <libraw/libraw.h>
@@ -119,6 +120,9 @@ QImage RawImageReader::embeddedThumbnail(const QString &_path, const QSize &_siz
     if (!data)
         return {};
     auto decoder = std::make_unique<LibRaw>();
+    // Apply orientation ourselves for bitmap previews, including Kodak's
+    // otherwise pre-rotated thumbnails.
+    decoder->imgdata.rawparams.options |= LIBRAW_RAWOPTIONS_NO_ROTATE_FOR_KODAK_THUMBNAILS;
     if (decoder->open_buffer(data, size_t(file.size())) != LIBRAW_SUCCESS ||
         decoder->unpack_thumb() != LIBRAW_SUCCESS)
         return {};
@@ -128,22 +132,43 @@ QImage RawImageReader::embeddedThumbnail(const QString &_path, const QSize &_siz
         decoder->dcraw_make_mem_thumb(&error), release);
     if (!thumb || error != LIBRAW_SUCCESS || thumb->data_size > 64 * 1024 * 1024)
         return {};
+    const int flip = decoder->imgdata.sizes.flip;
+    const auto orient = [flip, &_size](QImage image) {
+        if (image.isNull())
+            return image;
+        image = image.transformed(QTransform::fromScale(flip & 1 ? -1 : 1, flip & 2 ? -1 : 1));
+        if (flip & 4)
+            image = image.transformed(QTransform(0, 1, 1, 0, 0, 0));
+        return _size.isValid() && (image.width() > _size.width() || image.height() > _size.height())
+                   ? image.scaled(_size, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                   : image;
+    };
     if (thumb->type == LIBRAW_IMAGE_JPEG) {
         QByteArray bytes(reinterpret_cast<const char *>(thumb->data), int(thumb->data_size));
         QBuffer    buffer(&bytes);
         buffer.open(QIODevice::ReadOnly);
         QImageReader reader(&buffer, "JPEG");
         reader.setAutoTransform(true);
-        if (_size.isValid() && reader.size().isValid())
-            reader.setScaledSize(reader.size().scaled(_size, Qt::KeepAspectRatio));
-        return reader.read();
+        const auto transformation = reader.transformation();
+        const bool jpegOriented = transformation != QImageIOHandler::TransformationNone;
+        QSize bounds = _size;
+        if ((jpegOriented && (transformation & QImageIOHandler::TransformationRotate90)) ||
+            (!jpegOriented && (flip & 4)))
+            bounds.transpose();
+        if (_size.isValid() && reader.size().isValid() &&
+            (reader.size().width() > bounds.width() || reader.size().height() > bounds.height()))
+            reader.setScaledSize(reader.size().scaled(bounds, Qt::KeepAspectRatio));
+        // LibRaw adds EXIF to many JPEG previews. Honour that rotation once,
+        // falling back to the RAW metadata when the JPEG has no transform.
+        QImage image = reader.read();
+        return jpegOriented ? image : orient(image);
     }
     if (thumb->type == LIBRAW_IMAGE_BITMAP && thumb->colors == 3 && thumb->bits == 8 &&
         thumb->width > 0 && thumb->height > 0 &&
         quint64(thumb->width) * thumb->height * 3 <= thumb->data_size)
-        return QImage(thumb->data, thumb->width, thumb->height, thumb->width * 3,
+        return orient(QImage(thumb->data, thumb->width, thumb->height, thumb->width * 3,
                       QImage::Format_RGB888)
-            .copy();
+            .copy());
     return {};
 }
 bool RawImageReader::denoiseByDefault()

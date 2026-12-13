@@ -102,15 +102,22 @@ inline QByteArray dng(int _orientation = 1, int _width = 128, int _height = 96)
 }
 
 // A second TIFF IFD contains a camera-style embedded JPEG preview.
-inline QByteArray dngWithThumbnail()
+inline QByteArray dngWithThumbnail(int orientation = 1, bool bitmap = false)
 {
-    QByteArray bytes = dng();
+    QByteArray bytes = dng(orientation);
     QImage     preview(48, 32, QImage::Format_RGB32);
     preview.fill(Qt::red);
+    for (int y = 16; y < 32; ++y)
+        for (int x = 24; x < 48; ++x)
+            preview.setPixelColor(x, y, Qt::blue);
     QByteArray jpeg;
     QBuffer    output(&jpeg);
     if (!output.open(QIODevice::WriteOnly) || !preview.save(&output, "JPEG"))
         return {};
+    if (bitmap) {
+        const auto rgb = preview.convertToFormat(QImage::Format_RGB888);
+        jpeg = QByteArray(reinterpret_cast<const char *>(rgb.constBits()), rgb.sizeInBytes());
+    }
     QDataStream stream(&bytes, QIODevice::ReadWrite);
     stream.setByteOrder(QDataStream::LittleEndian);
     stream.device()->seek(8);
@@ -131,8 +138,8 @@ inline QByteArray dngWithThumbnail()
     entry(256, 4, 1, 48);
     entry(257, 4, 1, 32);
     entry(258, 3, 3, bitsOffset);
-    entry(259, 3, 1, 7);
-    entry(262, 3, 1, 6);
+    entry(259, 3, 1, bitmap ? 1 : 7);
+    entry(262, 3, 1, bitmap ? 2 : 6);
     entry(273, 4, 1, jpegOffset);
     entry(277, 3, 1, 3);
     entry(278, 4, 1, 32);

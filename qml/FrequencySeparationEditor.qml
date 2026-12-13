@@ -11,6 +11,7 @@ ColumnLayout {
     property bool prepared: false
     readonly property real radius: Number(prepared ? parameters._frequencyRadius : (parameters.radius === undefined ? 8 : parameters.radius))
     signal editStarted()
+    signal radiusDragStarted()
     signal previewed(string key, real value)
     signal committed(string key, real value)
     signal retouchRequested()
@@ -21,7 +22,7 @@ ColumnLayout {
         Layout.fillWidth: true
         ScrubLabel {
             control: frequencyRadiusValue; text: qsTr("Rayon du flou gaussien"); color: "#d5dbe0"; Layout.fillWidth: true
-            onScrubStarted: root.editStarted()
+            onScrubStarted: root.radiusDragStarted()
             onScrubFinished: root.committed("radius", frequencyRadiusValue.value)
         }
         DarkSpinBox { id: frequencyRadiusValue;
@@ -44,7 +45,7 @@ ColumnLayout {
         visible: !root.prepared
         enabled: !root.prepared && !root.busy && !root.locked
         onPressedChanged: {
-            if (pressed) root.editStarted()
+            if (pressed) root.radiusDragStarted()
             else root.committed("radius", value)
         }
         onMoved: root.previewed("radius", value)

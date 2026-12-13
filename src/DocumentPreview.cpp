@@ -87,6 +87,17 @@ void Document::finishPreviewOverlays(bool native)
     }
 }
 
+void Document::beginFrequencyRadiusPreview()
+{
+    if (m_active < 0 || m_active >= m_layers.size() ||
+        !m_layers[m_active].kind.startsWith("frequency"))
+        return;
+    beginLayerPreview();
+    m_frequencyRadiusPreviewPair = m_layers[m_active].parameters.value("pairId").toString();
+    if (!m_frequencyRadiusPreviewPair.isEmpty())
+        requestPreviewRender(true);
+}
+
 void Document::beginLayerPreview()
 {
     if (m_previewingLayer || m_active < 0 || m_active >= m_layers.size())
@@ -152,6 +163,7 @@ void Document::finishLayerPreview(const QString &_label)
     if (!m_previewingLayer)
         return;
     const bool portrait = std::exchange(m_portraitPreviewFirstGeneration, 0);
+    const bool frequencySolo = !std::exchange(m_frequencyRadiusPreviewPair, {}).isEmpty();
     m_previewingLayer       = false;
     m_frequencyPreviewDraft = false;
     if (m_layerPreviewChanged && hasVisibleDenoise()) {
@@ -179,6 +191,8 @@ void Document::finishLayerPreview(const QString &_label)
         if (portrait)
             emit imageChanged();
     }
+    if (frequencySolo && !m_layerPreviewChanged)
+        requestPreviewRender(true, true);
     m_beforeLayerPreview          = {};
     m_beforeLayerPreviewComposite = {};
     m_layerPreviewChanged         = false;
@@ -204,6 +218,13 @@ void Document::requestPreviewRender(bool _draft, bool _refine, bool _allowGpu)
             : nullptr;
     m_pendingModel3DPreview    = _draft ? m_model3DPreview : nullptr;
     m_pendingPreviewLayers     = m_layers;
+    // Hide only the linked high band in the render snapshot. The document's
+    // visibility, undo history and saved project retain their original state.
+    if (!m_frequencyRadiusPreviewPair.isEmpty())
+        for (auto &layer : m_pendingPreviewLayers)
+            if (layer.kind == "frequencyHigh" &&
+                layer.parameters.value("pairId").toString() == m_frequencyRadiusPreviewPair)
+                layer.visible = false;
     if (_draft && !m_textFontPreview.isNull() && m_textEditing) {
         auto &layer = m_pendingPreviewLayers[m_active];
         (m_textMaskEdit ? layer.mask : layer.image) = m_textFontPreview;
@@ -528,6 +549,7 @@ void Document::cancelLayerPreview()
     if (!m_previewingLayer)
         return;
     const bool changedPreview = m_layerPreviewChanged;
+    const bool frequencySolo = !std::exchange(m_frequencyRadiusPreviewPair, {}).isEmpty();
     m_previewingLayer         = false;
     m_portraitPreviewFirstGeneration = 0;
     m_layerPreviewChanged     = false;
@@ -542,6 +564,8 @@ void Document::cancelLayerPreview()
         } else
             requestPreviewRender(true, true);
     }
+    if (frequencySolo)
+        requestPreviewRender(true, true);
     m_beforeLayerPreview          = {};
     m_beforeLayerPreviewComposite = {};
 }

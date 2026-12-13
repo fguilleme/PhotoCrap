@@ -1308,6 +1308,7 @@ public:
         return m_frequencyRetouchBusy;
     }
     Q_INVOKABLE void beginLayerPreview();
+    Q_INVOKABLE void beginFrequencyRadiusPreview();
     Q_INVOKABLE void previewLayerParameter(const QString &_key, const QVariant &_value);
     Q_INVOKABLE void
     finishLayerPreview(const QString &_label = QStringLiteral("Modifier les propriétés du calque"));
@@ -1838,6 +1839,7 @@ private:
     bool       m_layerPreviewChanged   = false;
     quint64    m_portraitPreviewFirstGeneration = 0;
     bool       m_frequencyPreviewDraft = false;
+    QString    m_frequencyRadiusPreviewPair;
     QPointF    m_anchor, m_last;
     QPointF    m_smoothedLast;
     qreal      m_distanceToNextDab = 0;

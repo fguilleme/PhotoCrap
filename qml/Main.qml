@@ -5947,6 +5947,7 @@ ApplicationWindow {
                         busy: editor.frequencyRetouchBusy
                         locked: activeInfo.locked
                         onEditStarted: editor.beginLayerPreview()
+                        onRadiusDragStarted: editor.beginFrequencyRadiusPreview()
                         onPreviewed: function(key, value) {
                             if (layerPreview.checked) window.queueLayerPreview(key, value)
                         }

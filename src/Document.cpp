@@ -814,6 +814,7 @@ void Document::resetHistory(bool _clean)
     m_previewingLayer       = false;
     m_portraitPreviewFirstGeneration = 0;
     m_frequencyPreviewDraft = false;
+    m_frequencyRadiusPreviewPair.clear();
     m_beforeStroke          = {};
     m_strokeCreatedLayer    = false;
     m_beforeLayerPreview    = {};

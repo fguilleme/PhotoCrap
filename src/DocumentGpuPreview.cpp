@@ -34,6 +34,7 @@ PhotoCrap::Render::LayerStack Document::gpuLayerStack() const
     using namespace PhotoCrap::Render;
     LayerStack stack;
     if (m_displayChannel || m_maskOnlyView || m_size.isEmpty() || transformActive() ||
+        !m_frequencyRadiusPreviewPair.isEmpty() ||
         (m_maskGradientFirstGeneration && !m_maskGradientDisplay.isNull()) ||
         m_model3DPreview || !m_textFontPreview.isNull())
         return stack;

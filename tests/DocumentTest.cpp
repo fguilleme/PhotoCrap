@@ -12422,6 +12422,56 @@ private slots:
         qInfo() << "24 MP / 16-bit frequency retouch submission ns:" << elapsed;
     }
 
+    void frequencyRadiusDragShowsLowBandTemporarily()
+    {
+        for (const int active : {1, 2}) {
+            Document d;
+            QVERIFY(d.newDocument(24, 24));
+            d.setColor(Qt::black);
+            d.setBrushSize(3);
+            d.beginStroke(12, 12);
+            d.endStroke();
+            d.addFrequencySeparation(4);
+            d.setActiveLayer(active);
+            const auto original = d.composite().pixelColor(12, 12);
+            const auto history = d.historyIndex();
+            const auto visibility = d.layers();
+            const auto low = d.layerImage(1).pixelColor(12, 12);
+            QVERIFY(low != original);
+
+            d.beginFrequencyRadiusPreview();
+            QVERIFY(!d.gpuLayerStack().valid);
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), low);
+            QCOMPARE(d.layers(), visibility);
+            QCOMPARE(d.historyIndex(), history);
+            d.finishLayerPreview();
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), original);
+            QCOMPARE(d.historyIndex(), history);
+
+            d.beginFrequencyRadiusPreview();
+            d.previewLayerParameter("radius", 9);
+            const auto newLow = d.layerImage(1).pixelColor(12, 12);
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), newLow);
+            d.finishLayerPreview("Rayon des fréquences");
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), original);
+            QCOMPARE(d.historyIndex(), history + 1);
+            d.undo();
+
+            d.beginFrequencyRadiusPreview();
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), low);
+            d.cancelLayerPreview();
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), original);
+            QCOMPARE(d.layers(), visibility);
+
+            d.setLayerVisible(2, false);
+            const auto hidden = d.layers();
+            d.beginFrequencyRadiusPreview();
+            d.finishLayerPreview();
+            QTRY_COMPARE(d.displayComposite().pixelColor(12, 12), low);
+            QCOMPARE(d.layers(), hidden);
+        }
+    }
+
     void frequencySeparationHasRealtimePreview()
     {
         Document d;

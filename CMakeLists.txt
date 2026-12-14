@@ -1123,7 +1123,9 @@ if(BUILD_TESTING)
     # The engine suite includes multiple independent full-resolution async
     # deadlines; its aggregate timeout must be greater than their sum.
     set_tests_properties(document PROPERTIES TIMEOUT 180)
-    set_tests_properties(qml_smoke PROPERTIES TIMEOUT 60)
+    # This combines many UI scenarios in one process. Native Intel runners
+    # already need about a minute for the full suite, before load variation.
+    set_tests_properties(qml_smoke PROPERTIES TIMEOUT 120)
     set_tests_properties(shutdown_discard shutdown_save shutdown_clean PROPERTIES TIMEOUT 15)
     if(WIN32 AND "$ENV{QT_QPA_FONTDIR}" STREQUAL "")
         # Qt offscreen uses FreeType rather than the native Windows font database.

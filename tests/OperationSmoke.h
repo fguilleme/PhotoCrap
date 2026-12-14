@@ -334,7 +334,7 @@ inline bool runOperationSmoke(QQuickWindow *window, Document &document, Document
                      "changing intensity returns before any worker publishes pixels"))
             return false;
         release.release();
-        if (!require(QTest::qWaitFor([&] { return !document.denoiseRendering(); }, 30000) &&
+        if (!require(QTest::qWaitFor([&] { return !document.denoiseRendering(); }, 60000) &&
                          document.displayComposite().size() == original.size() &&
                          document.displayComposite() == document.composite() &&
                          document.displayComposite() != original,

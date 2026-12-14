@@ -56,7 +56,10 @@ add_library(photocrap_jpeg_codec STATIC
     src/storage/JpegExportCodec.c src/storage/JpegExportCodec.h)
 target_link_libraries(photocrap_jpeg_codec PRIVATE photocrap_jpeg)
 set_target_properties(photocrap_jpeg_codec PROPERTIES AUTOMOC OFF AUTOUIC OFF
-    C_VISIBILITY_PRESET hidden POSITION_INDEPENDENT_CODE ON)
+    C_VISIBILITY_PRESET hidden POSITION_INDEPENDENT_CODE ON
+    # Keep the pinned headers ahead of CPATH/Homebrew. A host jpeglib.h can
+    # describe a different ABI and make jpeg_create_compress fail at runtime.
+    NO_SYSTEM_FROM_IMPORTED ON)
 
 function(photocrap_install_jpeg_license)
     if(APPLE)

@@ -60,10 +60,16 @@
 namespace
 {
 QByteArray filterReference(const char *_accelerate, const char *_portable,
-                           const char *_portableX86 = nullptr, const char *_intelMac = nullptr)
+                           const char *_portableX86 = nullptr, const char *_intelMac = nullptr,
+                           const char *_accelerateX86 = nullptr)
 {
     // Whole-image fixtures capture Qt raster rounding and the existing noise
     // channel order. Keep exact references for the backends that differ.
+#if defined(Q_PROCESSOR_X86_64) && defined(PHOTOCRAP_TEST_ACCELERATE)
+    if (_accelerateX86)
+        return QByteArray(_accelerateX86);
+#endif
+    Q_UNUSED(_accelerateX86);
 #if defined(Q_PROCESSOR_X86_64) && !defined(PHOTOCRAP_TEST_ACCELERATE)
 #if defined(Q_OS_MACOS)
     if (_intelMac)
@@ -84,8 +90,14 @@ QByteArray filterReference(const char *_accelerate, const char *_portable,
 #endif
 }
 void compareRasterDigest(const QByteArray &actual, const QByteArray &expected,
-                         const char *alternateX86)
+                         const char *alternateX86, const char *alternateIntelMac = nullptr)
 {
+#if defined(Q_PROCESSOR_X86_64) && defined(Q_OS_MACOS) && defined(PHOTOCRAP_TEST_ACCELERATE)
+    // Accelerate/Qt raster rounding also differs on Intel binaries under Rosetta.
+    if (alternateIntelMac && actual == alternateIntelMac)
+        return;
+#endif
+    Q_UNUSED(alternateIntelMac);
 #if defined(Q_PROCESSOR_X86_64) && !defined(Q_OS_MACOS)
     // Hosted x86-64 runners can select different Qt raster routines. Keep
     // both observed exact outputs without weakening the per-pixel ROI checks.
@@ -6896,8 +6908,10 @@ private slots:
             filterReference("13537ea6c2f1f78417bfe686cc085a7dd3b969b2061ae2af6830aacac6715d62",
                             "4e9144d74453c0546afde97b06f273757033eb93ae831eee49a4219fe999da34",
                             "61c0138f0c668fa95bb354ef209475db6ff918590e7a6671fca0c6424a50f455",
-                            "e4f8847b2208630c723806bb376eae1eba5e02c9d9422bc62af7f22562efec93"),
-            "6bcef8340509d608a741eb77d621cc213743fb64c7ce458dfc12ef711eefd355");
+                            "e4f8847b2208630c723806bb376eae1eba5e02c9d9422bc62af7f22562efec93",
+                            "14abed00cfe1980c50effa4f3509d745b7db4f22a550fa6bdf1f922e155f4c8b"),
+            "6bcef8340509d608a741eb77d621cc213743fb64c7ce458dfc12ef711eefd355",
+            "c813c4809d72aa5c31eacbad4498828f8ba951339c11758ac78c0624e3f00f4c");
     }
     void largeCompositeCloneProbe()
     {
@@ -9776,6 +9790,48 @@ private slots:
             }
         }
     }
+    void eightBitBoxBlurStaysWithinScalarRounding()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        for (const QSize size : {QSize(1, 13), QSize(17, 1), QSize(37, 29)}) {
+            QImage source(size, QImage::Format_ARGB32_Premultiplied);
+            for (int y = 0; y < size.height(); ++y)
+                for (int x = 0; x < size.width(); ++x)
+                    source.setPixelColor(
+                        x, y, QColor((x * 37 + y * 17) % 256, (x * 13 + y * 53) % 256,
+                                     (x * 71 + y * 29) % 256, (x * 19 + y * 41) % 256));
+            const auto path = directory.filePath("blur.png");
+            QVERIFY(source.save(path));
+            for (const int radius : {1, 7, 30}) {
+                Document document;
+                QVERIFY(document.openFile(QUrl::fromLocalFile(path)));
+                const auto original = document.layerImage(0);
+                QCOMPARE(original.format(), QImage::Format_ARGB32_Premultiplied);
+                document.applyFilter("blur", radius);
+                const auto blurred = document.layerImage(0);
+                QCOMPARE(blurred.format(), original.format());
+                const int window = 2 * radius + 1;
+                for (int y = 0; y < size.height(); ++y)
+                    for (int x = 0; x < size.width(); ++x) {
+                        int sums[4] = {};
+                        for (int dy = -radius; dy <= radius; ++dy)
+                            for (int dx = -radius; dx <= radius; ++dx) {
+                                const auto *pixel = original.constScanLine(
+                                    qBound(0, y + dy, size.height() - 1)) +
+                                    4 * qBound(0, x + dx, size.width() - 1);
+                                for (int channel = 0; channel < 4; ++channel)
+                                    sums[channel] += pixel[channel];
+                            }
+                        const auto *actual = blurred.constScanLine(y) + 4 * x;
+                        for (int channel = 0; channel < 4; ++channel)
+                            QVERIFY2(
+                                qAbs(int(actual[channel]) - sums[channel] / (window * window)) <= 1,
+                                "Box blur differs from the scalar average by more than one level");
+                    }
+            }
+        }
+    }
     void gpuUniformMaskMetadataAvoidsRedundantPasses()
     {
         QTemporaryDir directory;
@@ -9966,7 +10022,8 @@ private slots:
             filterReference("993ab1b5af16ca8702cc04efc780eafcacf5f56ec1ab01b36b0ec2171866dfe7",
                             "51188a22e3391e86a0f4e4ea476865574befde98674e9b2c739f9e9c8c7a2fa7",
                             "601542fc69cfe907d5c16e1d422b5a060504a0b32493329606893afa15ffc599",
-                            "601542fc69cfe907d5c16e1d422b5a060504a0b32493329606893afa15ffc599"));
+                            "601542fc69cfe907d5c16e1d422b5a060504a0b32493329606893afa15ffc599",
+                            "e79c878f9759fae8c974750761e6161d374e8f2a563df8f85fd63b74d9e33435"));
     }
     void opaqueUniformCoverProbe()
     {
@@ -11861,8 +11918,10 @@ private slots:
             filterReference("05f6ee8bb2a0fc1c457699d9babbf0ed07a0c7aee79b96d42f96b1266e17250d",
                             "36170c0ebf9a9e6e2ab623ae60a5930c8c32f18255c09337de74f44c09e79d30",
                             "b8648fb639e6f6abc2b4e8f05b9069840b71cad06fdd3d5f66106602fb17e38b",
-                            "255f9dfc4ed6b6e66893b628ac29657cd9b6179e29a967ceadd8304f909b28d1"),
-            "80de390de45cd4c163e0fd06364f1f480e85e21318c198f5a22bafc4e9fecaf2");
+                            "255f9dfc4ed6b6e66893b628ac29657cd9b6179e29a967ceadd8304f909b28d1",
+                            "d446b7738c27a92ed638ccdcd4fa1f33bdb3656b57646c2cc0c505751a0efbfe"),
+            "80de390de45cd4c163e0fd06364f1f480e85e21318c198f5a22bafc4e9fecaf2",
+            "249e19f579def8b738a8396ddcd611830f92960d1a163bf9b9983efecc4cd9e2");
     }
     void frequencyNeutralMasksKeepNativeSources_data()
     {

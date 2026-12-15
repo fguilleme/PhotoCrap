@@ -4,6 +4,13 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.31.0 — 15 décembre 2026
+
+- **Pilotage depuis Codex ou Claude.** Activez le serveur local dans **Réglages → Assistants (MCP)** et copiez la configuration de votre assistant. Les 14 outils permettent notamment de consulter les documents, de prévisualiser les retouches, de modifier les calques et d’exporter les images. Le serveur est désactivé par défaut. [Guide de connexion](docs/MCP.md)
+- **30 types de calques de réglage accessibles via MCP.** Le calque Noir et blanc permet de régler séparément la luminosité des rouges, jaunes, verts, cyans, bleus et magentas.
+- **Mises à jour.** Le menu Aide permet de rechercher une nouvelle version et de choisir le téléchargement adapté à votre ordinateur. Une vérification quotidienne facultative est disponible au démarrage.
+- **Export JPEG.** Correction d’une perte de données qui pouvait produire des bandes colorées sur les grandes images. Pour récupérer une image touchée, exportez-la de nouveau depuis l’original ou le projet.
+
 ## v0.30.3 — 13 décembre 2026
 
 - **DMG Apple Silicon allégé.** Les bibliothèques et plugins embarqués conservent uniquement la tranche arm64. La signature est renouvelée après le retrait des autres architectures.

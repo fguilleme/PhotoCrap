@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.30.3** · Separate macOS DMGs for **Apple Silicon** and **Intel**, with libraries limited to the package architecture and signature checks before publication. [Release notes](CHANGELOG.en.md)
+**v0.31.0** · [Control PhotoCrap from Codex or Claude](docs/en/MCP.md) with 30 adjustment layer types. This release adds update checks and fixes JPEG export for large images. [Release notes](CHANGELOG.en.md)
 
 ## User guide
 

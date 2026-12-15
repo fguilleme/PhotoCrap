@@ -2,6 +2,13 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.31.0 — December 15, 2026
+
+- **Control PhotoCrap from Codex or Claude.** Enable the local server in **Settings → Assistants (MCP)** and copy your assistant’s configuration. The 14 tools let you inspect documents, preview edits, change layers and export images. The server is off by default. [Connection guide](docs/en/MCP.md)
+- **30 adjustment layer types available through MCP.** The Black & White layer lets you adjust the brightness of reds, yellows, greens, cyans, blues and magentas independently.
+- **Update checks.** Use the Help menu to check for a new version and find the download for your computer. You can also enable a daily check at startup.
+- **JPEG export.** Fixed data loss that could produce colored bands in large images. To recover an affected image, export it again from the original or the project.
+
 ## v0.30.3 — December 13, 2026
 
 - **Smaller Apple Silicon DMG.** Bundled libraries and plugins keep only the arm64 slice. The application is signed again after other architectures are removed.

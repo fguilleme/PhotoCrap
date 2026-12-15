@@ -4,7 +4,7 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.30.3** · Deux DMG macOS distincts pour **Apple Silicon** et **Intel**, avec des bibliothèques limitées à l’architecture du paquet et une vérification des signatures avant publication. [Notes de version](CHANGELOG.md)
+**v0.31.0** · [Pilotez PhotoCrap depuis Codex ou Claude](docs/MCP.md) avec 30 types de calques de réglage. Cette version ajoute la vérification des mises à jour et corrige l’export JPEG des grandes images. [Notes de version](CHANGELOG.md)
 
 ## Évolutions depuis v0.21.0
 

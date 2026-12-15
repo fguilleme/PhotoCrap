@@ -34,6 +34,10 @@ QString testSocket()
     const auto name = "photocrap-test-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
 #ifdef Q_OS_WIN
     return name;
+#elif defined(Q_OS_MACOS)
+    // Qt 6.8 resolves the macOS temp directory through /private/var/folders.
+    // Adding the UUID there can exceed the 104-byte sun_path, including NUL.
+    return QStringLiteral("/private/tmp/") + name;
 #else
     // Qt versions can resolve relative socket names in different temporary directories.
     return QDir::temp().filePath(name);
@@ -105,7 +109,7 @@ private slots:
         QVERIFY2(first.enabled(), qPrintable(first.errorString()));
         second.setEnabled(true);
         QVERIFY(!second.enabled());
-        QVERIFY(!second.errorString().isEmpty());
+        QCOMPARE(second.errorString(), McpHost::tr("Une autre instance de PhotoCrap utilise déjà le serveur MCP."));
         QVERIFY(!first.call("list_documents", {}).value("isError").toBool());
         first.setEnabled(false);
         second.setEnabled(true);
@@ -115,12 +119,27 @@ private slots:
         QVERIFY(second.codexCommand().contains("codex mcp add photocrap --"));
     }
 
+#ifdef Q_OS_MACOS
+    void socketListenFailureReleasesLock()
+    {
+        AiSettings settings(nullptr, false);
+        DocumentManager documents(&settings);
+        const auto socket = testSocket() + QString(80, 'x');
+        McpHost host(&documents, nullptr, false, socket);
+        host.setEnabled(true);
+        QVERIFY(!host.enabled());
+        QVERIFY2(host.errorString().contains(socket), qPrintable(host.errorString()));
+        QVERIFY(!QFile::exists(socket + ".lock"));
+    }
+#endif
+
     void stableLayersAdjustmentsPreviewAndUndo()
     {
         AiSettings settings(nullptr, false);
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         auto result = host.call("create_document", {{"width", 64}, {"height", 48}, {"transparent", false}});
         QVERIFY(!result.value("isError").toBool());
         const auto id = data(result).value("documentId").toString();
@@ -169,6 +188,7 @@ private slots:
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         const auto catalog = data(host.call("get_adjustments", {})).value("adjustments").toArray();
         QVERIFY(!catalog.isEmpty());
         for (const auto &entry : catalog) {
@@ -195,6 +215,7 @@ private slots:
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         auto *document = documents.activeDocument();
         QVERIFY(document->openFile(QUrl::fromLocalFile(path)));
         const auto added = data(host.call("add_adjustment", {{"type", "blackWhite"}}));
@@ -226,6 +247,7 @@ private slots:
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         QVERIFY(documents.newDocument(32, 24, true));
         auto *document = documents.activeDocument();
         document->addLayer();
@@ -254,6 +276,7 @@ private slots:
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         host.call("create_document", {{"width", 32}, {"height", 24}});
         const auto image = directory.filePath("image.png"), project = directory.filePath("image.pcr");
         QFile sentinel(image);
@@ -283,6 +306,7 @@ private slots:
         const auto socket = testSocket();
         McpHost host(&documents, nullptr, false, socket);
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         QVERIFY(documents.newDocument(48, 32, true));
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
@@ -330,6 +354,7 @@ private slots:
         DocumentManager documents(&settings);
         McpHost host(&documents, nullptr, false, testSocket());
         host.setEnabled(true);
+        QVERIFY2(host.enabled(), qPrintable(host.errorString()));
         const auto opened = host.call("open_document", {{"path", path}});
         const auto id = data(opened).value("documentId").toString();
         QVERIFY(!id.isEmpty());

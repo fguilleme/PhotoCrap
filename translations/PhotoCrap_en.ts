@@ -7084,7 +7084,9 @@ Independent software, not affiliated with Adobe.</translation>
   </context>
   <context>
     <name>McpHost</name>
-    <message><source>Impossible d’activer MCP. Vérifiez qu’une autre instance de PhotoCrap ne l’utilise pas déjà.</source><translation>Unable to enable MCP. Check whether another PhotoCrap instance is already using it.</translation></message>
+    <message><source>Une autre instance de PhotoCrap utilise déjà le serveur MCP.</source><translation>Another PhotoCrap instance is already using the MCP server.</translation></message>
+    <message><source>Impossible de créer le verrou MCP « %1 » (erreur %2).</source><translation>Could not create the MCP lock file “%1” (error %2).</translation></message>
+    <message><source>Impossible d’ouvrir le socket MCP « %1 » (%2).</source><translation>Could not open the MCP socket “%1” (%2).</translation></message>
     <message><source>Réglage par l’assistant</source><translation>Assistant adjustment</translation></message>
   </context>
   <context>

@@ -118,7 +118,10 @@ private slots:
         QVERIFY(expected != before);
         QTRY_VERIFY_WITH_TIMEOUT(!doc.contentMoveBusy(), 5000);
         QTRY_VERIFY_WITH_TIMEOUT(!doc.patchDragging(), 5000);
-        QCOMPARE(doc.layerImage(0), expected);
+        // A tiled layer can materialize a full image on each layerImage() call.
+        // Check all unaffected pixels against the same completed snapshot.
+        const QImage actual = doc.layerImage(0);
+        QCOMPARE(actual, expected);
         QCOMPARE(doc.channelBits(), bits);
         QCOMPARE(doc.historyIndex(), history + 1);
         QCOMPARE(doc.selectionRegion(), destination);
@@ -126,7 +129,7 @@ private slots:
         for (int y = 0; y < before.height(); ++y)
             for (int x = 0; x < before.width(); ++x)
                 if (!affected.contains(QPoint(x, y)))
-                    QCOMPARE(doc.layerImage(0).pixelColor(x, y).rgba64(),
+                    QCOMPARE(actual.pixelColor(x, y).rgba64(),
                              before.pixelColor(x, y).rgba64());
         doc.undo();
         QCOMPARE(doc.layerImage(0), before);

@@ -645,6 +645,14 @@ add_custom_command(TARGET PhotoCrap POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:photocrap_mcp>" "$<TARGET_FILE_DIR:PhotoCrap>/$<TARGET_FILE_NAME:photocrap_mcp>"
     VERBATIM)
+if(APPLE)
+    # Intel linkers can leave the helper unsigned. Seal the copy before the
+    # outer bundle is signed in MacQuickLook.cmake, including incremental builds.
+    set_property(TARGET PhotoCrap APPEND PROPERTY LINK_DEPENDS "$<TARGET_FILE:photocrap_mcp>")
+    add_custom_command(TARGET PhotoCrap POST_BUILD
+        COMMAND /usr/bin/codesign --force --sign - "$<TARGET_FILE_DIR:PhotoCrap>/$<TARGET_FILE_NAME:photocrap_mcp>"
+        VERBATIM)
+endif()
 qt_add_shaders(PhotoCrap canvas_tone_shaders
     BATCHABLE
     PREFIX "/PhotoCrap"

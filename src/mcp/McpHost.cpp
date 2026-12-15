@@ -121,13 +121,22 @@ void McpHost::setEnabled(bool enabled)
         return;
     m_error.clear();
     if (enabled) {
-        m_lock = std::make_unique<QLockFile>(QDir::temp().filePath(m_socket + ".lock"));
+        const auto lockPath = QDir::temp().filePath(m_socket + ".lock");
+        m_lock = std::make_unique<QLockFile>(lockPath);
         m_lock->setStaleLockTime(0);
-        const bool locked = m_lock->tryLock();
-        if (locked)
+        if (!m_lock->tryLock()) {
+            if (m_lock->error() == QLockFile::LockFailedError)
+                m_error = tr("Une autre instance de PhotoCrap utilise déjà le serveur MCP.");
+            else
+                m_error = tr("Impossible de créer le verrou MCP « %1 » (erreur %2).")
+                              .arg(lockPath).arg(int(m_lock->error()));
+        } else {
             QLocalServer::removeServer(m_socket);
-        if (!locked || !m_server.listen(m_socket)) {
-            m_error = tr("Impossible d’activer MCP. Vérifiez qu’une autre instance de PhotoCrap ne l’utilise pas déjà.");
+            if (!m_server.listen(m_socket))
+                m_error = tr("Impossible d’ouvrir le socket MCP « %1 » (%2).")
+                              .arg(m_socket, m_server.errorString());
+        }
+        if (!m_error.isEmpty()) {
             m_lock.reset();
             emit changed();
             return;

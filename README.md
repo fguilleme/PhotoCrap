@@ -39,6 +39,11 @@ Sous Windows, l’installateur associe les fichiers `.pcr` à PhotoCrap. Dans l�
 
 ## Fonctionnalités
 
+- **Pilotage par Codex ou Claude via MCP** : serveur local activable dans
+  **Réglages → Assistants (MCP)**, inspection des documents et calques, aperçu PNG,
+  réglages éditables, retouche portrait, annulation et enregistrement à la demande.
+  [Connexion et outils MCP](docs/MCP.md).
+
 - Documents RVB 8 ou 16 bits par canal sRGB, fond blanc ou transparent, dimensions personnalisées et préréglages.
 - **Fichier → Ouvrir** charge les PSD RVB ou en niveaux de gris (8 ou 16 bits). Les calques de pixels gardent leur position, leur opacité et leur visibilité. Les réglages compatibles restent modifiables avec leurs masques, notamment Lumière, Couleur et vibrance, Clarté / Correction du voile, Grain, Niveaux, Courbes, Exposition, les réglages de couleur et le Noir et blanc. Les tables 3D intégrées au format Adobe LOOK sont conservées. Les transferts de dégradé utilisent leurs deux couleurs extrêmes. À l’ouverture, un bilan indique les calques ignorés et les conversions. Les dossiers imbriqués et leurs masques de fusion restent éditables. L’import comme calque utilise l’image fusionnée du PSD. Enregistrez le document modifié en `.pcr`.
 - Import d’images, ouverture de projets et collage du presse-papiers. **+ → Importer… → Image comme calque…** ajoute une ou plusieurs images comme calques centrés ; le glisser-déposer de fichiers dans la pile affiche une ligne d’insertion à la position choisie. Chargement asynchrone, RAW développés en 16 bits, annulation du lot en une étape ; le document garde ses dimensions.

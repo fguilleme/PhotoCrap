@@ -867,13 +867,17 @@ void Document::resetHistory(bool _clean)
 }
 QVariantList Document::layers() const
 {
+    return layerDetails(false);
+}
+QVariantList Document::layerDetails(bool includeCollapsed) const
+{
     QVariantList  result;
     const LayerGroups groups(m_layers);
     // UI order is top to bottom, storage order is bottom to top.
     for (int i = int(m_layers.size()) - 1; i >= 0; --i) {
         const auto &l = m_layers[i];
         const auto parents = groups.ancestors(l);
-        if (std::any_of(parents.cbegin(), parents.cend(), [&](int p) {return m_layers[p].groupCollapsed;}))
+        if (!includeCollapsed && std::any_of(parents.cbegin(), parents.cend(), [&](int p) {return m_layers[p].groupCollapsed;}))
             continue;
         const bool clippingBase =
             !l.clippingMask && l.kind != QStringLiteral("group") && i + 1 < m_layers.size() &&
@@ -900,6 +904,11 @@ QVariantList Document::layers() const
                                   {"groupCollapsed", l.groupCollapsed},
                                   {"selected", m_selectedLayers.contains(i)},
                                   {"editingMask", m_editingMask && i == m_active}});
+        if (includeCollapsed) {
+            auto info = result.last().toMap();
+            info.insert("layerId", l.historyId);
+            result.last() = info;
+        }
         if (l.adjustmentType == "relight") {
             // Light positions are percentages of the geometry at the time of analysis.
             const auto toCanvas = QTransform::fromScale(l.surfaceNormalCanvas.width() / 100.,

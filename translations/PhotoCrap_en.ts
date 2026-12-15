@@ -7075,4 +7075,29 @@ Independent software, not affiliated with Adobe.</translation>
     <message><source>Impossible de vérifier les mises à jour. Réessayez lorsque la connexion sera disponible.</source><translation>Unable to check for updates. Try again when a connection is available.</translation></message>
     <message><source>Les informations de version reçues ne sont pas valides. Réessayez plus tard.</source><translation>The version information received is invalid. Please try again later.</translation></message>
   </context>
+  <context>
+    <name>Main</name>
+    <message><source>MCP actif</source><translation>MCP active</translation></message>
+    <message><source>Dernière commande : %1</source><translation>Last command: %1</translation></message>
+    <message><source>Pilotage local par un assistant activé</source><translation>Local assistant control enabled</translation></message>
+    <message><source>Assistants (MCP)</source><translation>Assistants (MCP)</translation></message>
+  </context>
+  <context>
+    <name>McpHost</name>
+    <message><source>Impossible d’activer MCP. Vérifiez qu’une autre instance de PhotoCrap ne l’utilise pas déjà.</source><translation>Unable to enable MCP. Check whether another PhotoCrap instance is already using it.</translation></message>
+    <message><source>Réglage par l’assistant</source><translation>Assistant adjustment</translation></message>
+  </context>
+  <context>
+    <name>McpPreferences</name>
+    <message><source>Assistants MCP</source><translation>MCP assistants</translation></message>
+    <message><source>Permettez à Codex ou Claude de consulter vos documents, modifier les calques et réglages, retoucher un portrait et annuler les retouches. L’enregistrement et l’export restent à votre demande.</source><translation>Allow Codex or Claude to inspect documents, edit layers and adjustments, retouch a portrait and undo edits. Saving and exporting remain at your request.</translation></message>
+    <message><source>Autoriser le pilotage local via MCP</source><translation>Allow local control via MCP</translation></message>
+    <message><source>MCP est actif pour cette instance de PhotoCrap, uniquement dans votre session sur cet ordinateur.</source><translation>MCP is active for this PhotoCrap instance, only within your session on this computer.</translation></message>
+    <message><source>Le pilotage par un assistant est désactivé.</source><translation>Assistant control is disabled.</translation></message>
+    <message><source>Installez PhotoCrap à son emplacement définitif, puis copiez la configuration pour votre assistant. Gardez PhotoCrap ouvert et fermez ses dialogues pendant le pilotage.</source><translation>Install PhotoCrap in its permanent location, then copy the configuration for your assistant. Keep PhotoCrap open and close its dialogs while using assistant control.</translation></message>
+    <message><source>Copier pour Codex (PowerShell)</source><translation>Copy for Codex (PowerShell)</translation></message>
+    <message><source>Copier pour Codex</source><translation>Copy for Codex</translation></message>
+    <message><source>Copier pour Claude</source><translation>Copy for Claude</translation></message>
+    <message><source>Configuration copiée</source><translation>Configuration copied</translation></message>
+  </context>
 </TS>

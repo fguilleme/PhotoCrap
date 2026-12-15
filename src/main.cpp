@@ -11,6 +11,8 @@
 #include "ToolInput.h"
 #include "WorkspaceSettings.h"
 #include "UpdateChecker.h"
+#include "mcp/McpHost.h"
+#include "mcp/McpProtocol.h"
 #include "ai/AiImageController.h"
 #include "controls/ValueScrubber.h"
 #include "render/CanvasFonts.h"
@@ -56,6 +58,7 @@
 #include "../tests/LevelsGraphSmoke.h"
 #include "../tests/MeasurementOverlaySmoke.h"
 #include "../tests/MixerUiSmoke.h"
+#include "../tests/McpUiSmoke.h"
 #include "../tests/OperationSmoke.h"
 #include "../tests/PenOverlaySmoke.h"
 #include "../tests/PresetPreviewSmoke.h"
@@ -218,6 +221,8 @@ public:
 
 int main(int argc, char *argv[])
 {
+    if (argc > 1 && QByteArray(argv[1]) == "--mcp")
+        return PhotoCrap::Mcp::runStdioServer(argc, argv, QStringLiteral(PHOTOCRAP_VERSION));
 #ifdef PHOTOCRAP_TESTING
     if (qEnvironmentVariableIntValue("PHOTOCRAP_TEST_GL_CORE") == 1) {
         QSurfaceFormat format;
@@ -270,6 +275,8 @@ int main(int argc, char *argv[])
     UpdateChecker      updates(nullptr, !smoke);
     AiSettings         aiSettings(nullptr, !smoke);
     DocumentManager    documents(&aiSettings);
+    McpHost            mcpHost(&documents, nullptr, !smoke,
+        smoke ? QStringLiteral("photocrap-mcp-ui-test-%1").arg(QCoreApplication::applicationPid()) : QString{});
     Document &         document          = *documents.activeDocument();
     AiImageController &aiImages          = *documents.activeAi();
     const auto         configureDocument = [&](Document *doc) {
@@ -325,6 +332,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("languages", &languageManager);
     engine.rootContext()->setContextProperty("recentFiles", &recentFilesManager);
     engine.rootContext()->setContextProperty("updates", &updates);
+    engine.rootContext()->setContextProperty("mcpHost", &mcpHost);
     engine.rootContext()->setContextProperty("showWelcomeAtStartup",
                                              !smoke && !args.contains("--demo") &&
                                                  (args.size() == 1 || args[1].startsWith("--")));
@@ -358,6 +366,11 @@ int main(int argc, char *argv[])
             auto window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
 #ifdef PHOTOCRAP_TESTING
             bool passed = false;
+            if (args.contains("--mcp-ui-test")) {
+                passed = window && runMcpUiSmoke(window, mcpHost);
+                app.exit(passed && !qmlWarnings ? 0 : 3);
+                return;
+            }
             if (args.contains("--update-ui-test")) {
                 passed = window && runUpdateUiSmoke(window, updates);
                 app.exit(passed && !qmlWarnings ? 0 : 3);

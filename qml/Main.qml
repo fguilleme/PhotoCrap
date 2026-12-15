@@ -20,6 +20,7 @@ ApplicationWindow {
     property bool quittingDocuments: false
     property var pendingNativeFiles: []
     Binding { target: documents; property: "activationBlocked"; value: window.blockingModalOpen || window.saveInFlight || window.quittingDocuments }
+    Binding { target: mcpHost; property: "interactionBlocked"; value: window.modalOpen || layerPropertiesDialog.visible || drawingArea.pressed }
     width: 1480
     height: 940
     minimumWidth: 1000
@@ -5045,6 +5046,17 @@ ApplicationWindow {
                     implicitHeight: 28
                     onClicked: updateDialog.open()
                 }
+                ToolButton {
+                    objectName: "mcpActiveIndicator"
+                    visible: mcpHost.enabled
+                    text: qsTr("MCP actif")
+                    implicitHeight: 28
+                    ToolTip.visible: hovered
+                    ToolTip.text: mcpHost.lastTool.length
+                        ? qsTr("Dernière commande : %1").arg(mcpHost.lastTool)
+                        : qsTr("Pilotage local par un assistant activé")
+                    onClicked: { window.preferencesPage = 6; window.openPreferences() }
+                }
                 Label { visible: window.hasDocument; text: editor.width + " × " + editor.height + " px"; color: Studio.secondary; font.pixelSize: 11 }
                 Label { visible: window.hasDocument; objectName: "documentDepthLabel"; text: qsTr("RVB") + " / " + editor.channelBits; color: Studio.muted; font.pixelSize: 11 }
                 Rectangle { width: 1; height: 14; color: Studio.line }
@@ -6422,6 +6434,12 @@ ApplicationWindow {
                         text: qsTr("IA"); Accessible.name: qsTr("Intelligence artificielle")
                         onClicked: window.preferencesPage=4
                     }
+                    ItemDelegate {
+                        Layout.fillWidth: true
+                        highlighted: window.preferencesPage===6
+                        text: qsTr("Assistants (MCP)")
+                        onClicked: window.preferencesPage=6
+                    }
                     Item { Layout.fillHeight: true }
                     Label {
                         Layout.fillWidth: true
@@ -6786,6 +6804,7 @@ ApplicationWindow {
                         }
                     }
                 }
+                McpPreferences { host: mcpHost }
             }
         }
 
@@ -6796,7 +6815,7 @@ ApplicationWindow {
             DialogActionButton {
                 objectName: "resetPreferencesPage"
                 text: qsTr("Valeurs par défaut")
-                visible: window.preferencesPage !== 4
+                visible: window.preferencesPage !== 4 && window.preferencesPage !== 6
                 onClicked: {
                     if (window.preferencesPage === 0) shortcuts.resetDefaults()
                     else if (window.preferencesPage === 5) workspaceSettings.hiddenLayerAdjustments = []

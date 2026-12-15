@@ -445,6 +445,7 @@ public:
         return pixelEditBusy() || m_contentId != m_savedId;
     }
     QVariantList             layers() const;
+    QVariantList             layerDetails(bool includeCollapsed) const;
     Q_INVOKABLE QString      layerIdentity(int _index) const;
     Q_INVOKABLE QVariantList histogram() const;
     Q_INVOKABLE QVariantList levelsInputHistogram() const;

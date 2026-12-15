@@ -183,6 +183,10 @@ set(PHOTOCRAP_CXX_SOURCES
     src/ShortcutCatalog.h
     src/WorkspaceSettings.cpp
     src/UpdateChecker.cpp
+    src/mcp/McpProtocol.cpp
+    src/mcp/McpHost.cpp
+    src/mcp/main.cpp
+    src/mcp/McpStdio.cpp
     src/main.cpp
 )
 set(PHOTOCRAP_FORMAT_SOURCES
@@ -265,6 +269,8 @@ set(PHOTOCRAP_FORMAT_SOURCES
     src/ShortcutManager.h
     src/WorkspaceSettings.h
     src/UpdateChecker.h
+    src/mcp/McpProtocol.h
+    src/mcp/McpHost.h
     src/text/TextLayer.h
     tests/DocumentTest.cpp
     tests/TextToolTest.cpp
@@ -588,6 +594,20 @@ if(APPLE AND PHOTOCRAP_ENABLE_ACCELERATE)
     target_link_libraries(photocrap_core PRIVATE "-framework Accelerate")
 endif()
 
+add_library(photocrap_mcp_protocol STATIC src/mcp/McpProtocol.cpp src/mcp/McpProtocol.h src/mcp/McpStdio.cpp)
+target_link_libraries(photocrap_mcp_protocol PUBLIC Qt6::Core Qt6::Network)
+target_include_directories(photocrap_mcp_protocol PUBLIC src)
+qt_add_executable(photocrap_mcp src/mcp/main.cpp)
+set_target_properties(photocrap_mcp PROPERTIES OUTPUT_NAME photocrap-mcp
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mcp")
+target_link_libraries(photocrap_mcp PRIVATE photocrap_mcp_protocol)
+target_compile_definitions(photocrap_mcp PRIVATE PHOTOCRAP_VERSION="${PROJECT_VERSION}")
+if(APPLE)
+    set_target_properties(photocrap_mcp PROPERTIES INSTALL_RPATH "@executable_path/../Frameworks")
+elseif(UNIX)
+    set_target_properties(photocrap_mcp PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
+endif()
+
 qt_add_executable(PhotoCrap
     src/Application.h
     src/main.cpp
@@ -617,7 +637,14 @@ qt_add_executable(PhotoCrap
     src/RecentFilesManager.cpp src/RecentFilesManager.h
     src/WorkspaceSettings.cpp src/WorkspaceSettings.h
     src/UpdateChecker.cpp src/UpdateChecker.h
+    src/mcp/McpHost.cpp src/mcp/McpHost.h
 )
+add_dependencies(PhotoCrap photocrap_mcp)
+target_link_libraries(PhotoCrap PRIVATE photocrap_mcp_protocol)
+add_custom_command(TARGET PhotoCrap POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:photocrap_mcp>" "$<TARGET_FILE_DIR:PhotoCrap>/$<TARGET_FILE_NAME:photocrap_mcp>"
+    VERBATIM)
 qt_add_shaders(PhotoCrap canvas_tone_shaders
     BATCHABLE
     PREFIX "/PhotoCrap"
@@ -701,6 +728,7 @@ qt_add_qml_module(PhotoCrap
         qml/AiProviderList.qml
         qml/QwenParameters.qml
         qml/AiPreferences.qml
+        qml/McpPreferences.qml
         qml/AiImageDialog.qml
         qml/AiProgressPanel.qml
         qml/MeshyDialog.qml
@@ -847,6 +875,16 @@ if(BUILD_TESTING)
     endif()
     target_compile_definitions(PhotoCrap PRIVATE PHOTOCRAP_TESTING)
     target_link_libraries(PhotoCrap PRIVATE Qt6::Test)
+    qt_add_executable(photocrap_mcp_tests tests/McpTest.cpp src/mcp/McpHost.cpp src/mcp/McpHost.h)
+    target_link_libraries(photocrap_mcp_tests PRIVATE photocrap_core photocrap_mcp_protocol Qt6::Test)
+    target_compile_definitions(photocrap_mcp_tests PRIVATE PHOTOCRAP_MCP_HELPER="$<TARGET_FILE:photocrap_mcp>")
+    target_compile_definitions(photocrap_mcp_tests PRIVATE
+        PHOTOCRAP_MCP_SDK_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/tests/mcp_client_smoke.py")
+    add_dependencies(photocrap_mcp_tests photocrap_mcp)
+    add_test(NAME mcp COMMAND photocrap_mcp_tests)
+    set_tests_properties(mcp PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 60)
+    add_test(NAME mcp_ui COMMAND PhotoCrap --smoke-test --mcp-ui-test)
+    set_tests_properties(mcp_ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 30)
     qt_add_executable(photocrap_update_tests tests/UpdateCheckerTest.cpp
         src/UpdateChecker.cpp src/UpdateChecker.h)
     target_include_directories(photocrap_update_tests PRIVATE src)
@@ -1164,7 +1202,14 @@ if(WIN32)
             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 install(TARGETS PhotoCrap BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-qt_generate_deploy_qml_app_script(TARGET PhotoCrap OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+if(APPLE)
+    install(TARGETS photocrap_mcp RUNTIME DESTINATION PhotoCrap.app/Contents/MacOS)
+    set(photocrap_mcp_deploy_options DEPLOY_TOOL_OPTIONS "-executable=PhotoCrap.app/Contents/MacOS/photocrap-mcp")
+else()
+    install(TARGETS photocrap_mcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+qt_generate_deploy_qml_app_script(TARGET PhotoCrap OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR
+    ${photocrap_mcp_deploy_options})
 install(SCRIPT ${deploy_script})
 if(APPLE)
     install(SCRIPT cmake/MacBundleArchitecture.cmake)

@@ -37,6 +37,11 @@ On Windows, the installer registers `.pcr` files with PhotoCrap. Double-click a 
 
 ## Features
 
+- **Control from Codex or Claude over MCP**: local server enabled in
+  **Settings → Assistants (MCP)**, document/layer inspection, PNG previews,
+  editable adjustments, portrait retouching, undo and saving on request.
+  [MCP setup and tools](docs/en/MCP.md).
+
 - 8- or 16-bit-per-channel sRGB RGB documents with a white or transparent background, custom dimensions, and presets.
 - **File → Open** reads RGB and grayscale PSDs (8 or 16 bits). Pixel layers retain their position, opacity and visibility. Supported adjustments retain their settings and editable masks, including Light, Color and Vibrance, Clarity and Dehaze, Grain, Levels, Curves, Exposure, color corrections and Black & White. Embedded Adobe LOOK 3D tables are retained. Gradient maps use their two endpoint colors. An import report lists skipped layers and conversions. Nested groups and their layer masks remain editable. Importing as a single layer uses the merged image stored in the PSD. Save the edited document as a `.pcr` project.
 - Image import, project opening, and clipboard paste. **+ → Import… → Image as layer…** adds one or more centered image layers; dropping files into the layer stack shows an insertion line at the chosen position. Background loading, RAW developed at 16 bits, one undo step for the whole batch; document dimensions stay unchanged.

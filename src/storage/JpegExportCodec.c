@@ -35,8 +35,9 @@ static void startOutput(j_compress_ptr compressor)
 static boolean flushOutput(j_compress_ptr compressor)
 {
     struct JpegOutput *output = (struct JpegOutput *)compressor->dest;
-    const size_t       count  = sizeof(output->bytes) - output->base.free_in_buffer;
-    if (count && !output->write(output->context, output->bytes, count))
+    /* libjpeg calls empty_output_buffer only for a full buffer. During Huffman
+       coding free_in_buffer may still describe the previous restart point. */
+    if (!output->write(output->context, output->bytes, sizeof(output->bytes)))
         ERREXIT(compressor, JERR_FILE_WRITE);
     startOutput(compressor);
     return TRUE;
@@ -44,7 +45,10 @@ static boolean flushOutput(j_compress_ptr compressor)
 
 static void endOutput(j_compress_ptr compressor)
 {
-    flushOutput(compressor);
+    struct JpegOutput *output = (struct JpegOutput *)compressor->dest;
+    const size_t       count  = sizeof(output->bytes) - output->base.free_in_buffer;
+    if (count && !output->write(output->context, output->bytes, count))
+        ERREXIT(compressor, JERR_FILE_WRITE);
 }
 
 int exportJpegRows(unsigned width, unsigned height, const unsigned char *profile,

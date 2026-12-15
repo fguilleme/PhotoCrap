@@ -15,6 +15,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
+#include <QRandomGenerator>
 #include <QSaveFile>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -138,6 +139,33 @@ private slots:
         ShortSink failed;
         failed.failAfter = 300;
         QVERIFY(!PhotoCrap::Storage::writeJpegBands(failed, source.size(), read, {}, error));
+    }
+
+    void jpegPreservesPixelsAcrossOutputBufferFlushes()
+    {
+        QImage source(513, 319, QImage::Format_RGB32);
+        QRandomGenerator random(42);
+        for (int y = 0; y < source.height(); ++y)
+            for (int x = 0; x < source.width(); ++x) {
+                const int gray = random.bounded(256);
+                source.setPixel(x, y, qRgb(gray, gray, gray));
+            }
+        ShortSink sink;
+        QString   error;
+        QVERIFY2(PhotoCrap::Storage::writeJpegBands(
+                     sink, source.size(), [&](const QRect &area) { return source.copy(area); },
+                     {}, error),
+                 qPrintable(error));
+        QVERIFY(sink.bytes.size() > 2 * 32768);
+        const auto decoded = QImage::fromData(sink.bytes, "JPEG");
+        QCOMPARE(decoded.size(), source.size());
+        QVERIFY(decoded.allGray());
+        for (int y = 0; y < source.height(); ++y) {
+            int rowError = 0;
+            for (int x = 0; x < source.width(); ++x)
+                rowError += qAbs(qRed(source.pixel(x, y)) - qRed(decoded.pixel(x, y)));
+            QVERIFY(rowError < 4 * source.width());
+        }
     }
 
     void streamingImagesKeepNativePixelsAndBoundTheirReads()

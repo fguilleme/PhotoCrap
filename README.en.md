@@ -27,6 +27,12 @@ tests and deployment checks pass.
 [Download](https://github.com/fguilleme/PhotoCrap/releases/latest) ·
 [GitHub Actions](https://github.com/fguilleme/PhotoCrap/actions/workflows/build.yml)
 
+**Help → Check for updates…** compares the installed version with the latest
+stable release and offers the package matching the application’s system and
+architecture. A quiet startup check runs at most once a day; turn it off in
+**Settings → Interface**. Downloads open in your browser, with no automatic
+installation.
+
 On Windows, the installer registers `.pcr` files with PhotoCrap. Double-click a project in Explorer to open it. Large icons show its saved composite. Open and resave older projects to generate a thumbnail. With the portable ZIP, use **File → Open**.
 
 ## Features

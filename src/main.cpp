@@ -10,6 +10,7 @@
 #include "ShortcutManager.h"
 #include "ToolInput.h"
 #include "WorkspaceSettings.h"
+#include "UpdateChecker.h"
 #include "ai/AiImageController.h"
 #include "controls/ValueScrubber.h"
 #include "render/CanvasFonts.h"
@@ -64,6 +65,7 @@
 #include "../tests/ThresholdGraphSmoke.h"
 #include "../tests/ToneRenderSmoke.h"
 #include "../tests/UiSmoke.h"
+#include "../tests/UpdateUiSmoke.h"
 #include "../tests/ViewportRulerSmoke.h"
 #include "../tests/WorkspaceReview.h"
 #ifdef Q_OS_MACOS
@@ -257,12 +259,15 @@ int main(int argc, char *argv[])
         [](QQmlEngine *, QJSEngine *) -> QObject * { return new PenBandGeometry; });
     qmlRegisterType<TextEditorController>("PhotoCrap.Native", 1, 0, "TextFormatting");
     qmlRegisterType<ValueScrubber>("PhotoCrap.Native", 1, 0, "ValueScrubber");
+    qmlRegisterUncreatableType<UpdateChecker>("PhotoCrap.Native", 1, 0, "AppUpdates",
+                                             "Provided by the application");
     qmlRegisterUncreatableType<Document>("PhotoCrap.Native", 1, 0, "ImageDocument",
                                          "Provided by the application");
     LanguageManager    languageManager(nullptr, !smoke);
     RecentFilesManager recentFilesManager(nullptr, !smoke);
     ShortcutManager    shortcutManager(nullptr, !smoke);
     WorkspaceSettings  workspaceSettings(nullptr, !smoke);
+    UpdateChecker      updates(nullptr, !smoke);
     AiSettings         aiSettings(nullptr, !smoke);
     DocumentManager    documents(&aiSettings);
     Document &         document          = *documents.activeDocument();
@@ -319,6 +324,7 @@ int main(int argc, char *argv[])
     });
     engine.rootContext()->setContextProperty("languages", &languageManager);
     engine.rootContext()->setContextProperty("recentFiles", &recentFilesManager);
+    engine.rootContext()->setContextProperty("updates", &updates);
     engine.rootContext()->setContextProperty("showWelcomeAtStartup",
                                              !smoke && !args.contains("--demo") &&
                                                  (args.size() == 1 || args[1].startsWith("--")));
@@ -352,6 +358,11 @@ int main(int argc, char *argv[])
             auto window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
 #ifdef PHOTOCRAP_TESTING
             bool passed = false;
+            if (args.contains("--update-ui-test")) {
+                passed = window && runUpdateUiSmoke(window, updates);
+                app.exit(passed && !qmlWarnings ? 0 : 3);
+                return;
+            }
             const int review = args.indexOf("--workspace-review");
             if (review >= 0) {
                 passed = review + 2 < args.size() && captureWorkspaceReview(
@@ -547,6 +558,8 @@ int main(int argc, char *argv[])
             }
         });
     }
+    if (!smoke)
+        QTimer::singleShot(2000, &updates, &UpdateChecker::checkAutomatically);
     const int result = app.exec();
 #ifdef PHOTOCRAP_TESTING
     if (args.contains("--shutdown-test") && !app.property("shutdownChecksPassed").toBool())

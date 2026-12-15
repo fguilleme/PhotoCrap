@@ -7054,4 +7054,25 @@ Independent software, not affiliated with Adobe.</translation>
 <context><name>DenoiseModels</name>
     <message><source>Impossible de préparer le modèle de débruitage. %1</source><translation>Could not prepare the denoise model. %1</translation></message>
 </context>
+  <context>
+    <name>Main</name>
+    <message><source>Rechercher des mises à jour…</source><translation>Check for updates…</translation></message>
+    <message><source>Version %1 disponible</source><translation>Version %1 available</translation></message>
+    <message><source>Vérifier automatiquement les mises à jour</source><translation>Automatically check for updates</translation></message>
+    <message><source>La vérification s’effectue au démarrage, au plus une fois par jour. Le téléchargement reste à votre initiative.</source><translation>Checks run at startup, at most once a day. You choose when to download.</translation></message>
+    <message><source>Mises à jour de PhotoCrap</source><translation>PhotoCrap updates</translation></message>
+    <message><source>Version installée : %1</source><translation>Installed version: %1</translation></message>
+    <message><source>Recherche de mises à jour…</source><translation>Checking for updates…</translation></message>
+    <message><source>PhotoCrap %1 est disponible.</source><translation>PhotoCrap %1 is available.</translation></message>
+    <message><source>Votre version de PhotoCrap est à jour.</source><translation>Your version of PhotoCrap is up to date.</translation></message>
+    <message><source>Vérifiez si une nouvelle version de PhotoCrap est disponible.</source><translation>Check whether a new version of PhotoCrap is available.</translation></message>
+    <message><source>Réessayer</source><translation>Try again</translation></message>
+    <message><source>Voir la version</source><translation>View release</translation></message>
+    <message><source>Télécharger</source><translation>Download</translation></message>
+  </context>
+  <context>
+    <name>UpdateChecker</name>
+    <message><source>Impossible de vérifier les mises à jour. Réessayez lorsque la connexion sera disponible.</source><translation>Unable to check for updates. Try again when a connection is available.</translation></message>
+    <message><source>Les informations de version reçues ne sont pas valides. Réessayez plus tard.</source><translation>The version information received is invalid. Please try again later.</translation></message>
+  </context>
 </TS>

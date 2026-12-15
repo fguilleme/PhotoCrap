@@ -182,6 +182,7 @@ set(PHOTOCRAP_CXX_SOURCES
     src/ShortcutManager.cpp
     src/ShortcutCatalog.h
     src/WorkspaceSettings.cpp
+    src/UpdateChecker.cpp
     src/main.cpp
 )
 set(PHOTOCRAP_FORMAT_SOURCES
@@ -263,6 +264,7 @@ set(PHOTOCRAP_FORMAT_SOURCES
     src/RecentFilesManager.h
     src/ShortcutManager.h
     src/WorkspaceSettings.h
+    src/UpdateChecker.h
     src/text/TextLayer.h
     tests/DocumentTest.cpp
     tests/TextToolTest.cpp
@@ -614,6 +616,7 @@ qt_add_executable(PhotoCrap
     src/LanguageManager.cpp src/LanguageManager.h
     src/RecentFilesManager.cpp src/RecentFilesManager.h
     src/WorkspaceSettings.cpp src/WorkspaceSettings.h
+    src/UpdateChecker.cpp src/UpdateChecker.h
 )
 qt_add_shaders(PhotoCrap canvas_tone_shaders
     BATCHABLE
@@ -844,6 +847,15 @@ if(BUILD_TESTING)
     endif()
     target_compile_definitions(PhotoCrap PRIVATE PHOTOCRAP_TESTING)
     target_link_libraries(PhotoCrap PRIVATE Qt6::Test)
+    qt_add_executable(photocrap_update_tests tests/UpdateCheckerTest.cpp
+        src/UpdateChecker.cpp src/UpdateChecker.h)
+    target_include_directories(photocrap_update_tests PRIVATE src)
+    target_link_libraries(photocrap_update_tests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
+    add_test(NAME update_checker COMMAND photocrap_update_tests)
+    set_tests_properties(update_checker PROPERTIES TIMEOUT 30)
+    add_test(NAME update_ui COMMAND PhotoCrap --smoke-test --update-ui-test)
+    set_tests_properties(update_ui PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 30)
     qt_add_executable(photocrap_tests
         tests/DocumentTest.cpp
         src/ShortcutManager.cpp src/ShortcutManager.h

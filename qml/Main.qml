@@ -334,7 +334,7 @@ ApplicationWindow {
     property bool aiReturnToGeneration: false
     property bool pathDialogOpen: false
     property bool model3dPropertiesShown: false
-    property bool blockingModalOpen: rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
+    property bool blockingModalOpen: rawImportDialog.visible || xmpDialog.visible || referenceDialog.visible || psdReport.opened || xmpReport.opened || model3dPanel.colorPickerOpen || importModel3DDialog.visible || aiDialog.opened || meshyDialog.opened || flattenDialog.opened || pathDialogOpen || editor.operationBusy || (editor.selectionBusy && !editor.colorSelectionActive) || colorSelectionDialog.visible || selectionModifyDialog.opened || penOptionsControl.modalOpen || frequencyRadiusDialog.opened || editor.frequencyRetouchBusy || brushSettingsDialog.opened || editor.rawLoading || editor.sliceBusy || sliceFolderDialog.visible || editor.cropBusy || newDialog.opened || resizeDialog.opened || adjustmentDialog.opened || renameDialog.opened || preferencesDialog.opened || unsavedDialog.opened || errorDialog.opened || aboutDialog.opened || updateDialog.opened || colorDialog.visible || importLayerDialog.visible || openDialog.visible || saveDialog.visible || exportDialog.visible
     property bool modalOpen: welcomeDialog.opened || blockingModalOpen || editor.transformActive || (layerPropertiesDialog.opened && activeInfo.direct === true && !window.curvePickerMode.length && !window.colorPickerMode.length)
     property string adjustment: "brightness"
     property string adjustmentTitle: qsTr("Luminosité")
@@ -2046,6 +2046,11 @@ ApplicationWindow {
                 onTriggered: Qt.openUrlExternally(languages.language === "en"
                     ? "https://github.com/fguilleme/PhotoCrap/blob/v" + Qt.application.version + "/CHANGELOG.en.md"
                     : "https://github.com/fguilleme/PhotoCrap/releases/tag/v" + Qt.application.version)
+            }
+            DarkMenuItem {
+                objectName: "checkUpdatesMenuItem"
+                text: qsTr("Rechercher des mises à jour…")
+                onTriggered: { updateDialog.open(); updates.check() }
             }
             DarkMenuItem { text: qsTr("À propos de PhotoCrap"); onTriggered: aboutDialog.open() }
         }
@@ -5033,6 +5038,13 @@ ApplicationWindow {
                 Label { text: window.relightPaintMode ? qsTranslate("Document", "Rééclairage") : window.toolName; color: Studio.ink; font.pixelSize: 11; font.weight: Font.DemiBold; Layout.maximumWidth: 160; elide: Text.ElideRight }
                 Rectangle { width: 1; height: 14; color: Studio.line }
                 Label { text: editor.denoiseRendering ? qsTr("Calcul du débruitage…") : window.status; color: Studio.muted; font.pixelSize: 11; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight }
+                ToolButton {
+                    objectName: "updateAvailableButton"
+                    visible: updates.state === AppUpdates.UpdateAvailable
+                    text: qsTr("Version %1 disponible").arg(updates.latestVersion)
+                    implicitHeight: 28
+                    onClicked: updateDialog.open()
+                }
                 Label { visible: window.hasDocument; text: editor.width + " × " + editor.height + " px"; color: Studio.secondary; font.pixelSize: 11 }
                 Label { visible: window.hasDocument; objectName: "documentDepthLabel"; text: qsTr("RVB") + " / " + editor.channelBits; color: Studio.muted; font.pixelSize: 11 }
                 Rectangle { width: 1; height: 14; color: Studio.line }
@@ -6585,6 +6597,18 @@ ApplicationWindow {
                         text: qsTr("D’autres langues pourront être ajoutées à partir du même catalogue de traduction.")
                         color: "#71808e"; wrapMode: Text.WordWrap
                     }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Studio.line }
+                    CheckBox {
+                        objectName: "automaticUpdatesCheck"
+                        text: qsTr("Vérifier automatiquement les mises à jour")
+                        checked: updates.automaticChecks
+                        onToggled: updates.automaticChecks = checked
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("La vérification s’effectue au démarrage, au plus une fois par jour. Le téléchargement reste à votre initiative.")
+                        color: Studio.muted; wrapMode: Text.WordWrap
+                    }
                     Item { Layout.fillHeight: true }
                 }
                 ColumnLayout {
@@ -6815,6 +6839,67 @@ ApplicationWindow {
         id: errorDialog; title: qsTr("Impossible de terminer l’opération"); anchors.centerIn: parent; modal: true; width: 460
         Label { id: errorLabel; width: parent.width; wrapMode: Text.WordWrap }
         footer: DialogButtonBox { DialogActionButton { text: qsTr("OK"); defaultButton: true; DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole; onClicked: errorDialog.accept() } }
+    }
+    Dialog {
+        id: updateDialog
+        objectName: "updateDialog"
+        title: qsTr("Mises à jour de PhotoCrap")
+        anchors.centerIn: parent
+        modal: true
+        width: 500
+        ColumnLayout {
+            width: parent.width
+            spacing: 12
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Version installée : %1").arg(Qt.application.version)
+                objectName: "installedUpdateVersionLabel"
+                color: Studio.secondary
+            }
+            BusyIndicator {
+                Layout.alignment: Qt.AlignHCenter
+                running: updates.state === AppUpdates.Checking
+                visible: running
+            }
+            Label {
+                objectName: "updateStatusLabel"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: updates.state === AppUpdates.Checking ? qsTr("Recherche de mises à jour…")
+                    : updates.state === AppUpdates.UpdateAvailable ? qsTr("PhotoCrap %1 est disponible.").arg(updates.latestVersion)
+                    : updates.state === AppUpdates.UpToDate ? qsTr("Votre version de PhotoCrap est à jour.")
+                    : updates.state === AppUpdates.Error ? updates.errorString
+                    : qsTr("Vérifiez si une nouvelle version de PhotoCrap est disponible.")
+            }
+        }
+        footer: DialogButtonBox {
+            DialogActionButton {
+                text: qsTr("Réessayer")
+                visible: updates.state === AppUpdates.Error || updates.state === AppUpdates.Idle
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: updates.check()
+            }
+            DialogActionButton {
+                text: qsTr("Voir la version")
+                visible: updates.state === AppUpdates.UpdateAvailable
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: Qt.openUrlExternally(updates.releaseUrl)
+            }
+            DialogActionButton {
+                objectName: "downloadUpdateButton"
+                text: qsTr("Télécharger")
+                visible: updates.state === AppUpdates.UpdateAvailable && updates.downloadUrl.toString().length > 0
+                defaultButton: visible
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: { Qt.openUrlExternally(updates.downloadUrl); updateDialog.close() }
+            }
+            DialogActionButton {
+                text: qsTr("Fermer")
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+                onClicked: updateDialog.close()
+            }
+        }
     }
     Dialog {
         id: aboutDialog; title: qsTr("PhotoCrap %1").arg(Qt.application.version); anchors.centerIn: parent; modal: true; width: 480

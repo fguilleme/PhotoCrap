@@ -29,6 +29,12 @@ GitHub les publie après validation des builds, tests et contrôles de déploiem
 [Télécharger](https://github.com/fguilleme/PhotoCrap/releases/latest) ·
 [GitHub Actions](https://github.com/fguilleme/PhotoCrap/actions/workflows/build.yml)
 
+**Aide → Rechercher des mises à jour…** compare la version installée à la dernière
+release stable et propose le paquet adapté au système et à l’architecture de
+l’application. Un contrôle discret s’effectue au démarrage, au plus une fois
+par jour ; il se désactive dans **Réglages → Interface**. Le téléchargement
+s’ouvre dans le navigateur, sans installation automatique.
+
 Sous Windows, l’installateur associe les fichiers `.pcr` à PhotoCrap. Dans l’Explorateur, le double-clic ouvre le projet et la vue en grandes icônes affiche sa composition enregistrée. Pour obtenir une miniature sur un ancien projet, ouvrez-le puis réenregistrez-le. Le ZIP portable s’utilise via **Fichier → Ouvrir**.
 
 ## Fonctionnalités

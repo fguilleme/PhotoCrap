@@ -6,7 +6,33 @@ on:
 permissions:
   contents: read
 jobs:
+  signing-config:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check macOS release credentials before building
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 != '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 != '' }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID != '' }}
+        shell: bash
+        run: |
+          missing=0
+          for name in APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_TEAM_ID \
+                      APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
+            if [[ ${!name} != true ]]; then
+              echo "::error::Missing Actions secret $name (see docs/MACOS_SIGNING.md)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
   desktop:
+    needs: signing-config
+    if: ${{ !cancelled() && (!startsWith(github.ref, 'refs/tags/v') || needs.signing-config.result == 'success') }}
     name: ${{ matrix.os }} / Qt 6.8.3
     runs-on: ${{ matrix.os }}
     strategy:
@@ -72,9 +98,21 @@ jobs:
         run: |
           choco install nsis --no-progress --yes
           "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Create macOS or Windows package
-        if: runner.os != 'Linux'
+      - name: Create Windows package or ad hoc macOS test DMG
+        if: runner.os == 'Windows' || (runner.os == 'macOS' && !startsWith(github.ref, 'refs/tags/v'))
         run: cpack --config build/CPackConfig.cmake -C Release -B "${{ github.workspace }}/packages"
+      # CPack would reinstall the app and replace the Developer ID signature.
+      - name: Sign and notarize the deployed macOS app and DMG
+        if: runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v')
+        timeout-minutes: 75
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: bash packaging/macos/sign-release.sh
       - name: Show installer diagnostics on failure
         if: failure() && runner.os == 'Windows'
         shell: pwsh
@@ -92,15 +130,29 @@ jobs:
       - name: Verify packaged macOS application signature
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
-          dmg_path="$(find packages -maxdepth 1 -name '*.dmg' -print -quit)"
-          test -n "$dmg_path"
+          shopt -s nullglob
+          images=(packages/*.dmg)
+          [[ ${#images[@]} == 1 ]]
+          dmg_path="${images[0]}"
+          if [[ "$RELEASE" == true ]]; then
+            codesign --verify --strict --verbose=2 "$dmg_path"
+            xcrun stapler validate "$dmg_path"
+            spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg_path"
+          fi
           mount_point="$(mktemp -d)"
           hdiutil attach "$dmg_path" -nobrowse -readonly -mountpoint "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
           codesign --verify --deep --strict --verbose=2 "$mount_point/PhotoCrap.app"
           cmake -DPHOTOCRAP_MACOS_APP="$mount_point/PhotoCrap.app" \
             -DPHOTOCRAP_VERIFY_MACOS_ARCHITECTURES=ON -P cmake/MacBundleArchitecture.cmake
+          if [[ "$RELEASE" == true ]]; then
+            xcrun stapler validate "$mount_point/PhotoCrap.app"
+            spctl --assess --type execute --verbose=4 "$mount_point/PhotoCrap.app"
+            "$mount_point/PhotoCrap.app/Contents/MacOS/photocrap-mcp" --version
+          fi
       - name: Create Linux AppImage
         if: runner.os == 'Linux'
         shell: bash
@@ -145,6 +197,11 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
+      - name: Require both macOS disk images and verify their checksums
+        working-directory: release-assets
+        run: |
+          sha256sum --check PhotoCrap-*-Darwin-arm64.dmg.sha256
+          sha256sum --check PhotoCrap-*-Darwin-x86_64.dmg.sha256
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:

@@ -4,7 +4,7 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.31.0** · [Pilotez PhotoCrap depuis Codex ou Claude](docs/MCP.md) avec 30 types de calques de réglage. Cette version ajoute la vérification des mises à jour et corrige l’export JPEG des grandes images. [Notes de version](CHANGELOG.md)
+**v0.31.1** · Les versions macOS Apple Silicon et Intel sont signées avec Developer ID et notarisées par Apple. [Notes de version](CHANGELOG.md)
 
 ## Évolutions depuis v0.21.0
 
@@ -121,7 +121,7 @@ cmake --install build --prefix dist
 open dist/PhotoCrap.app
 ```
 
-La signature Developer ID et la notarisation ne sont pas configurées.
+Les compilations locales utilisent par défaut une signature ad hoc. Pour les tags `v*`, GitHub Actions exige la [configuration de la signature Developer ID et de la notarisation Apple](docs/MACOS_SIGNING.md) pour les DMG Apple Silicon et Intel.
 
 ### Linux
 
@@ -153,7 +153,7 @@ cmake --install build --config Release --prefix dist
 
 L’étape d’installation embarque les bibliothèques Qt, les plugins et les imports QML. Le workflow publie deux variantes autonomes : un installateur NSIS `.exe` avec raccourcis et désinstallation, et un ZIP portable à décompresser. Un kit MinGW doit être associé au compilateur MinGW correspondant, pas au générateur Visual Studio.
 
-Pour chaque exécution réussie, les artefacts GitHub contiennent un DMG autonome pour macOS, une AppImage pour Linux, ainsi que l’installateur et le ZIP portable pour Windows. La CI refuse de les publier si Qt Core, le plugin de plateforme ou les modules QML Qt Quick sont absents. La signature Developer ID, la notarisation macOS et la signature Authenticode Windows nécessitent des certificats et ne sont pas encore configurées.
+Chaque exécution réussie produit deux DMG autonomes pour macOS, une AppImage pour Linux, ainsi que l’installateur et le ZIP portable pour Windows. La CI vérifie la présence de Qt Core, du plugin de plateforme et des modules QML Qt Quick. Pour les releases, elle vérifie aussi les tickets de notarisation et l’acceptation par Gatekeeper des deux DMG et des applications qu’ils contiennent. La signature Authenticode Windows reste à configurer.
 
 ### Qt Creator et presets
 

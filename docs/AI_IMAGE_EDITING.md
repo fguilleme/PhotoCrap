@@ -50,10 +50,9 @@ ambiguïté de compte. Aucun partage n’a lieu entre OpenAI et fal.ai, entre se
 différents, ou pour les serveurs ComfyUI/API compatibles. La clé partagée reste liée
 au profil source ; supprimer sa clé la retire donc aussi aux profils qui la réutilisent.
 
-Sur macOS, les builds actuelles sont signées ad hoc : leur identité est liée
-au hash du binaire et change après recompilation. Le système peut donc redemander
-une autorisation au premier usage d’une clé avec une nouvelle build. Une identité
-de signature stable reste nécessaire pour conserver la confiance entre versions.
+Sur macOS, la signature ad hoc des compilations locales change après recompilation.
+Le système peut donc redemander une autorisation au premier usage d’une clé,
+y compris lors du passage à une [release signée avec Developer ID](MACOS_SIGNING.md).
 Voir le [guide Apple sur les exigences de signature](https://developer.apple.com/library/archive/documentation/Security/Conceptual/CodeSigningGuide/RequirementLang/RequirementLang.html).
 Si macOS renvoie une erreur d’authentification lors de la lecture, PhotoCrap
 réessaie cette lecture une fois. Une annulation explicite dans le trousseau

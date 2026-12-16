@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.31.0** · [Control PhotoCrap from Codex or Claude](docs/en/MCP.md) with 30 adjustment layer types. This release adds update checks and fixes JPEG export for large images. [Release notes](CHANGELOG.en.md)
+**v0.31.1** · Both Apple Silicon and Intel macOS releases are signed with Developer ID and notarized by Apple. [Release notes](CHANGELOG.en.md)
 
 ## User guide
 
@@ -103,7 +103,7 @@ cmake --install build --prefix dist
 open dist/PhotoCrap.app
 ```
 
-Developer ID signing and notarization are not configured.
+Local builds use ad hoc signing by default. For `v*` tags, GitHub Actions requires [Developer ID signing and Apple notarization credentials](docs/en/MACOS_SIGNING.md) for both Apple Silicon and Intel disk images.
 
 ### Linux
 
@@ -135,7 +135,7 @@ cmake --install build --config Release --prefix dist
 
 The installation step bundles the Qt libraries, plugins, and QML imports. The workflow publishes two standalone variants: an NSIS `.exe` installer with shortcuts and uninstall support, and a portable ZIP to extract and run. A MinGW kit must be paired with its corresponding MinGW compiler rather than the Visual Studio generator.
 
-Each successful GitHub run publishes a standalone macOS DMG, a Linux AppImage, and both the Windows installer and portable ZIP. CI refuses to publish them when Qt Core, the platform plugin, or the Qt Quick QML modules are missing. Developer ID signing, macOS notarization, and Windows Authenticode signing require certificates and are not configured yet.
+Each successful GitHub run produces two standalone macOS DMGs, a Linux AppImage, and both the Windows installer and portable ZIP. CI checks for Qt Core, the platform plugin and the Qt Quick QML modules. For releases, it also verifies notarization tickets and Gatekeeper acceptance for both DMGs and their enclosed applications. Windows Authenticode signing remains unconfigured.
 
 ### Qt Creator and presets
 

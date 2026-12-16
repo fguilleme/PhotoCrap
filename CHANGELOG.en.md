@@ -2,6 +2,11 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.31.1 — December 16, 2026
+
+- **macOS signing.** PhotoCrap, its libraries, the MCP helper and both Quick Look extensions are signed with Developer ID on Apple Silicon and Intel.
+- **Apple notarization.** Each app and its DMG include a stapled notarization ticket. Gatekeeper must accept both releases before publication.
+
 ## v0.31.0 — December 15, 2026
 
 - **Control PhotoCrap from Codex or Claude.** Enable the local server in **Settings → Assistants (MCP)** and copy your assistant’s configuration. The 14 tools let you inspect documents, preview edits, change layers and export images. The server is off by default. [Connection guide](docs/en/MCP.md)

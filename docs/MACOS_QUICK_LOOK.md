@@ -28,8 +28,9 @@ système des extensions Quick Look ; le chemin dépend de la version de macOS.
 
 Les extensions ne sont pas des générateurs `.qlgenerator` à copier dans
 `~/Library/QuickLook`. Elles restent intégrées au paquet de l’application.
-Leur signature est ad hoc, comme celle des paquets actuels de PhotoCrap ;
-la signature Developer ID et la notarisation restent à configurer.
+Les compilations locales utilisent par défaut une signature ad hoc. Pour les
+[releases macOS](MACOS_SIGNING.md), GitHub Actions signe les deux extensions
+avec la même identité Developer ID que PhotoCrap et conserve leurs droits de lecture.
 
 ## Gros projets et compatibilité
 

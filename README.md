@@ -4,7 +4,7 @@
 
 Éditeur d’images de bureau en **C++20, Qt 6 et QML**, conçu pour macOS, Linux et Windows. L’interface, le moteur de pixels et le format de projet sont développés indépendamment.
 
-**v0.31.1** · Les versions macOS Apple Silicon et Intel sont signées avec Developer ID et notarisées par Apple. [Notes de version](CHANGELOG.md)
+**v0.31.2** · Les versions macOS Apple Silicon et Intel sont signées avec Developer ID et notarisées par Apple. [Notes de version](CHANGELOG.md)
 
 ## Évolutions depuis v0.21.0
 

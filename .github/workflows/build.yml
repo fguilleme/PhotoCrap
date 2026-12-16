@@ -151,7 +151,7 @@ jobs:
           if [[ "$RELEASE" == true ]]; then
             xcrun stapler validate "$mount_point/PhotoCrap.app"
             spctl --assess --type execute --verbose=4 "$mount_point/PhotoCrap.app"
-            "$mount_point/PhotoCrap.app/Contents/MacOS/photocrap-mcp" --version
+            QT_PLUGIN_PATH= DYLD_LIBRARY_PATH= "$mount_point/PhotoCrap.app/Contents/MacOS/photocrap-mcp" --version
           fi
       - name: Create Linux AppImage
         if: runner.os == 'Linux'

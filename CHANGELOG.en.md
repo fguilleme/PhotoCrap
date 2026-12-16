@@ -2,7 +2,7 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
-## v0.31.1 — December 16, 2026
+## v0.31.2 — December 16, 2026
 
 - **macOS signing.** PhotoCrap, its libraries, the MCP helper and both Quick Look extensions are signed with Developer ID on Apple Silicon and Intel.
 - **Apple notarization.** Each app and its DMG include a stapled notarization ticket. Gatekeeper must accept both releases before publication.

@@ -4,7 +4,7 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
-## v0.31.1 — 16 décembre 2026
+## v0.31.2 — 16 décembre 2026
 
 - **Signature macOS.** PhotoCrap, ses bibliothèques, le serveur MCP et les deux extensions Quick Look sont signés avec Developer ID sur Apple Silicon et Intel.
 - **Notarisation Apple.** Chaque application et son DMG embarquent leur ticket de notarisation. La publication exige la validation des deux versions par Gatekeeper.

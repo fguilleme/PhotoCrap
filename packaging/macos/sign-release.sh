@@ -41,6 +41,9 @@ notarize() {
 }
 
 cleanup() {
+    if [[ -f "$keychain" ]]; then
+        security list-keychains -d user -s ${original[@]+"${original[@]}"} || echo "::warning::Could not restore the keychain search list"
+    fi
     security delete-keychain "$keychain" >/dev/null 2>&1 || true
     rm -rf "$work"
 }
@@ -48,7 +51,9 @@ cleanup() {
 main() {
     : "${APPLE_CERTIFICATE_BASE64:?}" "${APPLE_CERTIFICATE_PASSWORD:?}" "${APPLE_TEAM_ID:?}"
     : "${APPLE_API_KEY_BASE64:?}" "${APPLE_API_KEY_ID:?}" "${APPLE_API_ISSUER_ID:?}"
-    local app arch version dmg password identity requirement
+    local app arch version dmg password identity requirement entry
+    # Keep the original search list available to the EXIT trap after main returns.
+    original=()
     umask 077
     work=$(mktemp -d "${RUNNER_TEMP:?}/photocrap-sign.XXXXXXXX")
     keychain="$work/signing.keychain-db"
@@ -59,7 +64,13 @@ main() {
     printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$work/AuthKey.p8"
     unset APPLE_CERTIFICATE_BASE64 APPLE_API_KEY_BASE64
     password=$(openssl rand -hex 32)
+    # codesign still consults the user's search list when --keychain is set.
+    security list-keychains -d user | sed -E 's/^[[:space:]]*"//;s/"$//' > "$work/search-list"
+    while IFS= read -r entry; do
+        original+=("$entry")
+    done < "$work/search-list"
     security create-keychain -p "$password" "$keychain"
+    security list-keychains -d user -s "$keychain" ${original[@]+"${original[@]}"}
     security set-keychain-settings -lut 5400 "$keychain"
     security unlock-keychain -p "$password" "$keychain"
     security import "$work/cert.p12" -k "$keychain" -f pkcs12 \
@@ -85,6 +96,7 @@ main() {
     [[ -n "$version" && "$version" != */* ]]
     dmg="PhotoCrap-$version-Darwin-$arch.dmg"
 
+    echo "Signing PhotoCrap $version ($arch) with Developer ID"
     sign_app "$app" --sign "$identity" --keychain "$keychain" --timestamp
     # Hardened executables can only load our bundled Qt libraries when their
     # Team IDs agree. Require the exact certificate used for this release.

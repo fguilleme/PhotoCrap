@@ -23,16 +23,14 @@
           }
           const CGFloat fit =
               std::min(maximum.width / preview.size.width, maximum.height / preview.size.height);
-          const CGSize      size  = CGSizeMake(std::max(CGFloat(1), preview.size.width * fit),
-                                         std::max(CGFloat(1), preview.size.height * fit));
-          id                image = preview.image;
-          QLThumbnailReply *reply = [QLThumbnailReply
-              replyWithContextSize:size
-                      drawingBlock:^BOOL(CGContextRef context) {
-                        CGContextDrawImage(context, CGRectMake(0, 0, size.width, size.height),
-                                           (__bridge CGImageRef)image);
-                        return YES;
-                      }];
+          const CGSize      size = CGSizeMake(std::max(CGFloat(1), preview.size.width * fit),
+                                              std::max(CGFloat(1), preview.size.height * fit));
+          QLThumbnailReply *reply =
+              [QLThumbnailReply replyWithContextSize:size
+                                        drawingBlock:^BOOL(CGContextRef context) {
+                                          [preview drawInContext:context];
+                                          return YES;
+                                        }];
           reply.extensionBadge    = preview.sourceOnly ? @"PCR*" : @"PCR";
           handler(reply, nil);
       }

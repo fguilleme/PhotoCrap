@@ -7,6 +7,13 @@
 #include <unistd.h>
 
 @implementation PCRPreviewImage
+- (void)drawInContext:(CGContextRef)context
+{
+    // Quick Look sizes the reply in points, but can supply a pixel-sized bitmap
+    // with an unscaled CTM. Its initial clip covers the full image in user space.
+    CGContextDrawImage(context, CGContextGetClipBoundingBox(context),
+                       (__bridge CGImageRef)self.image);
+}
 @end
 
 dispatch_queue_t PCRPreviewQueue(void)

@@ -16,14 +16,11 @@
               handler(nil, error);
               return;
           }
-          id              image = preview.image;
           QLPreviewReply *reply = [[QLPreviewReply alloc]
               initWithContextSize:preview.size
                          isBitmap:YES
                      drawingBlock:^BOOL(CGContextRef context, QLPreviewReply *, NSError **) {
-                       CGContextDrawImage(context,
-                                          CGRectMake(0, 0, preview.size.width, preview.size.height),
-                                          (__bridge CGImageRef)image);
+                       [preview drawInContext:context];
                        return YES;
                      }];
           if (preview.sourceOnly)

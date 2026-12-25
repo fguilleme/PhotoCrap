@@ -8,6 +8,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <unistd.h>
+#include <vector>
 
 namespace
 {
@@ -15,6 +16,21 @@ void check(bool ok, const char *message)
 {
     if (!ok)
         throw std::runtime_error(message);
+}
+void checkDrawing(PCRPreviewImage *preview, size_t scale, bool scaledCTM)
+{
+    const size_t               width  = size_t(preview.size.width) * scale;
+    const size_t               height = size_t(preview.size.height) * scale;
+    std::vector<unsigned char> alpha(width * height);
+    CGContextRef               context =
+        CGBitmapContextCreate(alpha.data(), width, height, 8, width, nullptr, kCGImageAlphaOnly);
+    check(context != nullptr, "create Quick Look drawing context");
+    if (scaledCTM)
+        CGContextScaleCTM(context, scale, scale);
+    [preview drawInContext:context];
+    CGContextRelease(context);
+    for (auto value : alpha)
+        check(value == 255, "opaque preview must fill the entire Quick Look bitmap");
 }
 NSData *fixture(BOOL jpeg)
 {
@@ -138,6 +154,9 @@ int main(int argc, const char **argv)
                       result.size.height == 60,
                   "read embedded preview");
             check(result.bytesRead <= 16384, "large project reads only its prefix");
+            checkDrawing(result, 1, false);
+            checkDrawing(result, 2, false);
+            checkDrawing(result, 2, true);
             PhotoCrap::Storage::BinaryHeader binary;
             binary.preview = image.length;
             binary.length  = 200ULL * 1024 * 1024;

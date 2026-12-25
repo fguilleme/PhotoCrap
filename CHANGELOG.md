@@ -4,6 +4,10 @@ Les fonctions disponibles et leurs limites sont détaillées dans le [README](RE
 le [guide Sélections](docs/SELECTIONS.md) et la [roadmap](ROADMAP.md).
 [Release notes in English](CHANGELOG.en.md)
 
+## v0.31.3 — 25 décembre 2026
+
+- **Aperçus macOS.** Sur les écrans Retina, l’image d’un projet `.pcr` pouvait n’occuper que le quart inférieur gauche de la miniature du Finder ou de l’aperçu Quick Look. Elle remplit désormais le cadre en conservant ses proportions. La correction s’applique aux projets existants sans avoir à les réenregistrer.
+
 ## v0.31.2 — 16 décembre 2026
 
 - **Signature macOS.** PhotoCrap, ses bibliothèques, le serveur MCP et les deux extensions Quick Look sont signés avec Developer ID sur Apple Silicon et Intel.

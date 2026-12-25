@@ -2,6 +2,10 @@
 
 [Français](CHANGELOG.md) · [English user guide](README.en.md)
 
+## v0.31.3 — December 25, 2026
+
+- **macOS previews.** On Retina displays, a `.pcr` project could appear in just the lower-left quarter of its Finder thumbnail or Quick Look preview. The image now fills the frame and keeps its aspect ratio. Existing projects benefit without being resaved.
+
 ## v0.31.2 — December 16, 2026
 
 - **macOS signing.** PhotoCrap, its libraries, the MCP helper and both Quick Look extensions are signed with Developer ID on Apple Silicon and Intel.

@@ -4,7 +4,7 @@
 
 Desktop image editor written in **C++20, Qt 6, and QML**, designed for macOS, Linux, and Windows. Its interface, pixel engine, and project format are developed independently.
 
-**v0.31.2** · Both Apple Silicon and Intel macOS releases are signed with Developer ID and notarized by Apple. [Release notes](CHANGELOG.en.md)
+**v0.31.3** · Finder thumbnails and Quick Look previews of `.pcr` projects now fill their frame on Retina displays. [Release notes](CHANGELOG.en.md)
 
 ## User guide
 
